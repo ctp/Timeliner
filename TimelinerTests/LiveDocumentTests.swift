@@ -15,7 +15,7 @@ import Testing
 @Suite(.serialized)
 struct LiveDocumentTests {
     /// Left for the system to clean up, since a closing document releases its database late.
-    private func makeDocument() throws -> URL {
+    func makeDocument() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).timeliner")
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
         let container = try ModelContainer(for: Schema(TimelinerSchema.models),
@@ -33,20 +33,20 @@ struct LiveDocumentTests {
         return true
     }
 
-    private func open(_ url: URL) async throws -> (NSDocument, DocumentRegistry.Entry) {
+    func open(_ url: URL) async throws -> (NSDocument, DocumentRegistry.Entry) {
         let (document, _) = try await NSDocumentController.shared.openDocument(withContentsOf: url, display: true)
         #expect(try await wait { DocumentRegistry.shared.entry(for: document) != nil })
         return (document, try #require(DocumentRegistry.shared.entry(for: document)))
     }
 
-    private func send(_ command: AutomationRequest.Command, _ url: URL,
+    func send(_ command: AutomationRequest.Command, _ url: URL,
                       _ operations: [Timeliner.Operation] = []) async -> AutomationResponse {
         var request = AutomationRequest(command, document: url.path)
         request.operations = operations
         return await CommandHandler.handle(request)
     }
 
-    private func image(_ document: NSDocument) throws -> Data {
+    func image(_ document: NSDocument) throws -> Data {
         let view = try #require(document.windowControllers.first?.window?.contentView)
         let bitmap = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
         view.cacheDisplay(in: view.bounds, to: bitmap)

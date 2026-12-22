@@ -12,7 +12,6 @@ struct LaneRowView: View {
     let showPointLabels: Bool
     var selectedEventID: UUID? = nil
     var onSelectEvent: ((TimelineEvent) -> Void)? = nil
-    var onDragEnd: ((TimelineEvent, FlexibleDate, FlexibleDate?) -> Void)? = nil
 
     private let baseRowHeight: CGFloat = TimelineConstants.baseRowHeight
 
@@ -73,8 +72,7 @@ struct LaneRowView: View {
                     rowHeight: totalHeight,
                     labelPosition: labelPositions[item.event.id] ?? .none,
                     labelXOffset: labelOffsets[item.event.id] ?? 0,
-                    yOffset: padding.top,
-                    onDragEnd: onDragEnd
+                    yOffset: padding.top
                 )
             }
         }

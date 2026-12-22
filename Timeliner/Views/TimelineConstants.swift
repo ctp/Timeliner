@@ -27,10 +27,6 @@ enum TimelineConstants {
     /// Diameter of the point-event dot circle.
     static let pointEventDotSize: CGFloat = 12
 
-    /// Width of the transparent hit zone at each edge of a span event
-    /// used to detect resize-drag intent.
-    static let edgeHitZone: CGFloat = 6
-
     // MARK: - Connection Lines
 
     /// Stroke width for railroad-track connection lines.

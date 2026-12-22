@@ -58,41 +58,4 @@ struct TimelineViewport: Equatable, Hashable, Sendable {
         default:             return .year   // Years+
         }
     }
-
-    /// Snap a date to the boundary for the given precision.
-    /// Returns the start of the year, month, day, or the exact minute.
-    func snappedDate(from date: Date, precision: DatePrecision) -> Date {
-        let cal = Calendar.current
-        switch precision {
-        case .year:
-            return cal.dateInterval(of: .year, for: date)!.start
-        case .month:
-            return cal.dateInterval(of: .month, for: date)!.start
-        case .day:
-            return cal.startOfDay(for: date)
-        case .time:
-            let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: date)
-            return cal.date(from: comps)!
-        }
-    }
-}
-
-/// Convert a Foundation Date to a FlexibleDate at the given precision.
-/// For `.time` precision, uses `FlexibleDate.fromLocalTime(...)` for correct UTC storage.
-func flexibleDate(from date: Date, precision: DatePrecision) -> FlexibleDate {
-    let cal = Calendar.current
-    let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: date)
-    switch precision {
-    case .year:
-        return FlexibleDate(year: comps.year!)
-    case .month:
-        return FlexibleDate(year: comps.year!, month: comps.month!)
-    case .day:
-        return FlexibleDate(year: comps.year!, month: comps.month!, day: comps.day!)
-    case .time:
-        return FlexibleDate.fromLocalTime(
-            year: comps.year!, month: comps.month!, day: comps.day!,
-            hour: comps.hour!, minute: comps.minute!
-        )
-    }
 }

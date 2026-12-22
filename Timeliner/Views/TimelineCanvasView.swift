@@ -12,16 +12,12 @@ struct TimelineCanvasView: View {
     @Query private var allEvents: [TimelineEvent]
     @Query(sort: \Era.sortOrder) private var eras: [Era]
 
-    @Environment(\.modelContext) private var modelContext
-
     @Binding var fitToContent: Bool
     @Binding var showPointLabels: Bool
     @Binding var showInspector: Bool
     @Binding var showTodayLine: Bool
     @Binding var canvasWidth: CGFloat
     @Binding var viewport: TimelineViewport
-    @Binding var editingLane: Lane?
-    @Binding var editingEra: Era?
     @Binding var sidebarSelection: SidebarSelection?
     @State private var selectedEventID: UUID?
     @State private var isDragging = false
@@ -29,15 +25,13 @@ struct TimelineCanvasView: View {
     @State private var hasAutoFitted = false
     @State private var zoomStartScale: Double?
 
-    init(fitToContent: Binding<Bool>, showPointLabels: Binding<Bool>, showInspector: Binding<Bool>, showTodayLine: Binding<Bool>, canvasWidth: Binding<CGFloat>, viewport: Binding<TimelineViewport>, editingLane: Binding<Lane?>, editingEra: Binding<Era?>, sidebarSelection: Binding<SidebarSelection?>) {
+    init(fitToContent: Binding<Bool>, showPointLabels: Binding<Bool>, showInspector: Binding<Bool>, showTodayLine: Binding<Bool>, canvasWidth: Binding<CGFloat>, viewport: Binding<TimelineViewport>, sidebarSelection: Binding<SidebarSelection?>) {
         _fitToContent = fitToContent
         _showPointLabels = showPointLabels
         _showInspector = showInspector
         _showTodayLine = showTodayLine
         _canvasWidth = canvasWidth
         _viewport = viewport
-        _editingLane = editingLane
-        _editingEra = editingEra
         _sidebarSelection = sidebarSelection
     }
 
@@ -94,9 +88,6 @@ struct TimelineCanvasView: View {
                                     onSelectEvent: { event in
                                         selectedEventID = event.id
                                         sidebarSelection = nil
-                                    },
-                                    onDragEnd: { event, newStart, newEnd in
-                                        applyDrag(event: event, newStart: newStart, newEnd: newEnd)
                                     }
                                 )
                             }
@@ -111,9 +102,6 @@ struct TimelineCanvasView: View {
                                     onSelectEvent: { event in
                                         selectedEventID = event.id
                                         sidebarSelection = nil
-                                    },
-                                    onDragEnd: { event, newStart, newEnd in
-                                        applyDrag(event: event, newStart: newStart, newEnd: newEnd)
                                     }
                                 )
                             }
@@ -166,7 +154,7 @@ struct TimelineCanvasView: View {
         }
         .background(Color(nsColor: .textBackgroundColor))
         .inspector(isPresented: $showInspector) {
-            InspectorView(event: selectedEvent, editingLane: $editingLane, editingEra: $editingEra)
+            InspectorView(event: selectedEvent, lane: selectedLane, era: selectedEra)
                 .inspectorColumnWidth(min: 250, ideal: 300, max: 400)
         }
     }
@@ -174,6 +162,16 @@ struct TimelineCanvasView: View {
     private var selectedEvent: TimelineEvent? {
         guard let id = selectedEventID else { return nil }
         return allEvents.first { $0.id == id }
+    }
+
+    // Looked up each time, so an item deleted by the command-line tool isn't still shown.
+    private var selectedLane: Lane? {
+        guard case .lane(let id) = sidebarSelection else { return nil }
+        return lanes.first { $0.id == id }
+    }
+
+    private var selectedEra: Era? {
+        eras.first { $0.id == selectedEraID }
     }
 
     private var selectedEraID: UUID? {
@@ -286,16 +284,10 @@ struct TimelineCanvasView: View {
                 zoomStartScale = nil
             }
     }
-
-    private func applyDrag(event: TimelineEvent, newStart: FlexibleDate, newEnd: FlexibleDate?) {
-        event.startDate = newStart
-        event.endDate = newEnd
-        try? modelContext.save()
-    }
 }
 
 #Preview {
-    TimelineCanvasView(fitToContent: .constant(false), showPointLabels: .constant(false), showInspector: .constant(false), showTodayLine: .constant(true), canvasWidth: .constant(800), viewport: .constant(TimelineViewport()), editingLane: .constant(nil), editingEra: .constant(nil), sidebarSelection: .constant(nil))
+    TimelineCanvasView(fitToContent: .constant(false), showPointLabels: .constant(false), showInspector: .constant(false), showTodayLine: .constant(true), canvasWidth: .constant(800), viewport: .constant(TimelineViewport()), sidebarSelection: .constant(nil))
         .modelContainer(for: [TimelineEvent.self, Lane.self, Era.self], inMemory: true)
         .frame(width: 800, height: 400)
 }

@@ -11,7 +11,6 @@ struct UnassignedLaneRowView: View {
     let showPointLabels: Bool
     var selectedEventID: UUID? = nil
     var onSelectEvent: ((TimelineEvent) -> Void)? = nil
-    var onDragEnd: ((TimelineEvent, FlexibleDate, FlexibleDate?) -> Void)? = nil
 
     var body: some View {
         let layout = layoutEvents(events, viewport: viewport)
@@ -69,8 +68,7 @@ struct UnassignedLaneRowView: View {
                     rowHeight: totalHeight,
                     labelPosition: labelPositions[item.event.id] ?? .none,
                     labelXOffset: labelOffsets[item.event.id] ?? 0,
-                    yOffset: padding.top,
-                    onDragEnd: onDragEnd
+                    yOffset: padding.top
                 )
             }
         }

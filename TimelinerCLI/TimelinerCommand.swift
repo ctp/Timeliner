@@ -16,6 +16,8 @@ struct TimelinerCommand: ParsableCommand {
             points in time or spans with an end date; lanes, the horizontal tracks that \
             group events; and eras, named date ranges shown behind all lanes.
 
+            The Timeliner app only displays timelines. All editing is done with this tool.
+
             QUICK START
 
               timeliner doc new Space.timeliner

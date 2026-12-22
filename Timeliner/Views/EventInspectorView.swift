@@ -6,18 +6,19 @@
 import SwiftUI
 import SwiftData
 
+/// Shows the selected item. Read-only: editing belongs to the `timeliner` tool.
 struct InspectorView: View {
     let event: TimelineEvent?
-    @Binding var editingLane: Lane?
-    @Binding var editingEra: Era?
+    let lane: Lane?
+    let era: Era?
 
     var body: some View {
         Group {
-            if let lane = editingLane {
-                LaneInspectorView(lane: lane)
+            if let lane {
+                LaneDetailView(lane: lane)
                     .id(lane.id)
-            } else if let era = editingEra {
-                EraInspectorView(era: era)
+            } else if let era {
+                EraDetailView(era: era)
                     .id(era.id)
             } else if let event {
                 EventDetailView(event: event)
@@ -29,7 +30,7 @@ struct InspectorView: View {
     }
 }
 
-// MARK: - Event Detail (read-only)
+// MARK: - Event
 
 private struct EventDetailView: View {
     let event: TimelineEvent
@@ -54,9 +55,7 @@ private struct EventDetailView: View {
             Section("Lane") {
                 if let lane = event.lane {
                     HStack {
-                        Circle()
-                            .fill(Color(hex: lane.color) ?? .gray)
-                            .frame(width: TimelineConstants.laneColorCircleSize, height: TimelineConstants.laneColorCircleSize)
+                        LaneColorCircle(lane: lane)
                         Text(lane.name)
                     }
                 } else {
@@ -111,60 +110,62 @@ private struct EventDetailView: View {
     }
 }
 
-// MARK: - Lane Inspector (editable)
+// MARK: - Lane
 
-private struct LaneInspectorView: View {
-    @Bindable var lane: Lane
-    @State private var pickerColor: Color
-
-    init(lane: Lane) {
-        self.lane = lane
-        _pickerColor = State(initialValue: Color(hex: lane.color) ?? .blue)
-    }
+private struct LaneDetailView: View {
+    let lane: Lane
 
     var body: some View {
         Form {
             Section("Lane") {
-                TextField("Name", text: $lane.name)
+                Text(lane.name)
+                    .textSelection(.enabled)
+            }
 
-                ColorPicker("Color", selection: $pickerColor, supportsOpacity: false)
-                    .onChange(of: pickerColor) { _, newColor in
-                        lane.color = newColor.toHex()
-                    }
+            Section("Color") {
+                HStack {
+                    LaneColorCircle(lane: lane)
+                    Text(lane.color)
+                        .textSelection(.enabled)
+                }
             }
         }
         .formStyle(.grouped)
     }
 }
 
-// MARK: - Era Inspector (editable)
+private struct LaneColorCircle: View {
+    let lane: Lane
 
-private struct EraInspectorView: View {
-    @Bindable var era: Era
-    @State private var startDate: FlexibleDate
-    @State private var endDate: FlexibleDate
-
-    init(era: Era) {
-        self.era = era
-        _startDate = State(initialValue: era.startDate)
-        _endDate = State(initialValue: era.endDate)
+    var body: some View {
+        Circle()
+            .fill(Color(hex: lane.color) ?? .gray)
+            .frame(width: TimelineConstants.laneColorCircleSize, height: TimelineConstants.laneColorCircleSize)
+            .accessibilityHidden(true)
     }
+}
+
+// MARK: - Era
+
+private struct EraDetailView: View {
+    let era: Era
 
     var body: some View {
         Form {
             Section("Era") {
-                TextField("Name", text: $era.name)
+                Text(era.name)
+                    .textSelection(.enabled)
             }
 
-            FlexibleDateEditor(label: "Start Date", flexibleDate: $startDate)
-                .onChange(of: startDate) { _, newValue in
-                    era.startDate = newValue
-                }
+            Section("Start Date") {
+                Text(era.startDate.isoString)
+                    .textSelection(.enabled)
+            }
 
-            FlexibleDateEditor(label: "End Date", flexibleDate: $endDate)
-                .onChange(of: endDate) { _, newValue in
-                    era.endDate = newValue
-                }
+            Section("End Date") {
+                Text(era.endDate.isoString)
+                    .textSelection(.enabled)
+            }
         }
         .formStyle(.grouped)
     }

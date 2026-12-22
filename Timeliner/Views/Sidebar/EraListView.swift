@@ -7,7 +7,6 @@ import SwiftUI
 import SwiftData
 
 struct EraListView: View {
-    @Environment(\.modelContext) private var modelContext
     @Query(sort: \Era.sortOrder) private var eras: [Era]
 
     var body: some View {
@@ -23,26 +22,9 @@ struct EraListView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(era.name)
                 .accessibilityValue(dateRangeSummary(era))
-                .accessibilityHint("Select to edit era")
+                .accessibilityHint("Select to view details")
                 .accessibilityAddTraits(.isButton)
             }
-            .onDelete(perform: deleteEras)
-            .onMove(perform: moveEras)
-        }
-    }
-
-    private func deleteEras(at offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(eras[index])
-        }
-    }
-
-    private func moveEras(from source: IndexSet, to destination: Int) {
-        var reorderedEras = eras
-        reorderedEras.move(fromOffsets: source, toOffset: destination)
-
-        for (index, era) in reorderedEras.enumerated() {
-            era.sortOrder = index
         }
     }
 

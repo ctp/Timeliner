@@ -84,8 +84,6 @@ struct ContentView: View {
     @State private var canvasWidth: CGFloat = 800
     @State private var viewport = TimelineViewport(centerDate: Date(), scale: 86400 * 30, viewportWidth: 800)
     @State private var registryID: UUID?
-    @State private var editingLane: Lane?
-    @State private var editingEra: Era?
     @State private var sidebarSelection: SidebarSelection?
 
     var body: some View {
@@ -97,15 +95,8 @@ struct ContentView: View {
             #if os(macOS)
             .navigationSplitViewColumnWidth(min: 180, ideal: 220)
             #endif
-            .toolbar {
-                ToolbarItem {
-                    Button(action: addSampleData) {
-                        Label("Add Sample", systemImage: "wand.and.stars")
-                    }
-                }
-            }
         } detail: {
-            TimelineCanvasView(fitToContent: $fitToContent, showPointLabels: $showPointLabels, showInspector: $showInspector, showTodayLine: $showTodayLine, canvasWidth: $canvasWidth, viewport: $viewport, editingLane: $editingLane, editingEra: $editingEra, sidebarSelection: $sidebarSelection)
+            TimelineCanvasView(fitToContent: $fitToContent, showPointLabels: $showPointLabels, showInspector: $showInspector, showTodayLine: $showTodayLine, canvasWidth: $canvasWidth, viewport: $viewport, sidebarSelection: $sidebarSelection)
         }
         .toolbar {
             ToolbarItem(placement: .automatic) {
@@ -161,19 +152,7 @@ struct ContentView: View {
             )
         }
         .onChange(of: sidebarSelection) { _, newValue in
-            switch newValue {
-            case .lane(let id):
-                editingLane = lanes.first { $0.id == id }
-                editingEra = nil
-                if editingLane != nil { showInspector = true }
-            case .era(let id):
-                editingEra = eras.first { $0.id == id }
-                editingLane = nil
-                if editingEra != nil { showInspector = true }
-            case nil:
-                editingLane = nil
-                editingEra = nil
-            }
+            if newValue != nil { showInspector = true }
         }
         .onAppear {
             registerForAutomation()
@@ -205,209 +184,6 @@ struct ContentView: View {
             NSDocumentController.shared.documents.first { $0.undoManager === manager }
         }
         registryID = DocumentRegistry.shared.register(context: modelContext, document: document)
-    }
-
-    private func addSampleData() {
-        // Check if sample data already exists
-        let laneDescriptor = FetchDescriptor<Lane>()
-        let existingLanes = (try? modelContext.fetch(laneDescriptor)) ?? []
-        guard existingLanes.isEmpty else { return }
-
-        // Create sample lanes
-        let workLane = Lane(name: "Work", color: "#3498DB", sortOrder: 0)
-        let personalLane = Lane(name: "Personal", color: "#E74C3C", sortOrder: 1)
-
-        modelContext.insert(workLane)
-        modelContext.insert(personalLane)
-
-        // Helper to make FlexibleDate from a Date offset
-        let today = Date()
-        let calendar = Calendar.current
-
-        func dayDate(_ offsetDays: Int) -> Date {
-            calendar.date(byAdding: .day, value: offsetDays, to: today)!
-        }
-
-        func flexDay(_ date: Date) -> FlexibleDate {
-            FlexibleDate(
-                year: calendar.component(.year, from: date),
-                month: calendar.component(.month, from: date),
-                day: calendar.component(.day, from: date)
-            )
-        }
-
-        // ── Work Lane Events ──
-
-        let kickoff = TimelineEvent(
-            title: "Project Kickoff",
-            eventDescription: "Initial planning meeting with stakeholders",
-            startDate: flexDay(today),
-            lane: workLane
-        )
-        let sprint1 = TimelineEvent(
-            title: "Sprint 1",
-            eventDescription: "User authentication and onboarding flows",
-            startDate: flexDay(today),
-            endDate: flexDay(dayDate(14)),
-            lane: workLane
-        )
-
-        let designReview = TimelineEvent(
-            title: "Design Review",
-            eventDescription: "Review mockups with design team",
-            startDate: flexDay(dayDate(4)),
-            lane: workLane
-        )
-
-        let sprint2 = TimelineEvent(
-            title: "Sprint 2",
-            eventDescription: "Dashboard and analytics features",
-            startDate: flexDay(dayDate(7)),
-            endDate: flexDay(dayDate(35)),
-            lane: workLane
-        )
-
-        let clientDemo = TimelineEvent(
-            title: "Client Demo",
-            eventDescription: "Mid-project demo to client stakeholders",
-            startDate: flexDay(dayDate(21)),
-            lane: workLane
-        )
-        let sprint3 = TimelineEvent(
-            title: "Sprint 3",
-            eventDescription: "Notifications and integrations",
-            startDate: flexDay(dayDate(28)),
-            endDate: flexDay(dayDate(42)),
-            lane: workLane
-        )
-
-        let codeFreeze = TimelineEvent(
-            title: "Code Freeze",
-            eventDescription: "Feature-complete cutoff",
-            startDate: flexDay(dayDate(42)),
-            lane: workLane
-        )
-        let qaPhase = TimelineEvent(
-            title: "QA & Bug Fixes",
-            eventDescription: "Testing and stabilization period",
-            startDate: flexDay(dayDate(42)),
-            endDate: flexDay(dayDate(52)),
-            lane: workLane
-        )
-
-        let launchDay = TimelineEvent(
-            title: "Launch Day",
-            eventDescription: "Production release",
-            startDate: flexDay(dayDate(56)),
-            lane: workLane
-        )
-        let teamRetro = TimelineEvent(
-            title: "Team Retro",
-            eventDescription: "Post-launch retrospective",
-            startDate: flexDay(dayDate(60)),
-            lane: workLane
-        )
-
-        // ── Personal Lane Events ──
-
-        let birthday = TimelineEvent(
-            title: "Birthday Party",
-            eventDescription: "Surprise party at the park",
-            startDate: flexDay(dayDate(3)),
-            lane: personalLane
-        )
-
-        let vacation = TimelineEvent(
-            title: "Beach Vacation",
-            eventDescription: "Week off at the coast",
-            startDate: flexDay(dayDate(10)),
-            endDate: flexDay(dayDate(17)),
-            lane: personalLane
-        )
-
-        let dentist = TimelineEvent(
-            title: "Dentist Appointment",
-            startDate: flexDay(dayDate(5)),
-            lane: personalLane
-        )
-
-        let moveIn = TimelineEvent(
-            title: "Move to New Apartment",
-            eventDescription: "Packing, moving truck, unpacking",
-            startDate: flexDay(dayDate(20)),
-            endDate: flexDay(dayDate(23)),
-            lane: personalLane
-        )
-        let concert = TimelineEvent(
-            title: "Concert Night",
-            eventDescription: "Live jazz at the downtown venue",
-            startDate: flexDay(dayDate(25)),
-            lane: personalLane
-        )
-
-        let bookClub = TimelineEvent(
-            title: "Book Club Meeting",
-            startDate: flexDay(dayDate(30)),
-            lane: personalLane
-        )
-
-        let homReno = TimelineEvent(
-            title: "Kitchen Renovation",
-            eventDescription: "Cabinets and countertop replacement",
-            startDate: flexDay(dayDate(32)),
-            endDate: flexDay(dayDate(46)),
-            lane: personalLane
-        )
-
-        let halfMarathon = TimelineEvent(
-            title: "Half Marathon",
-            eventDescription: "City half marathon race day",
-            startDate: flexDay(dayDate(38)),
-            lane: personalLane
-        )
-        let familyVisit = TimelineEvent(
-            title: "Family Visit",
-            eventDescription: "Parents in town for the week",
-            startDate: flexDay(dayDate(48)),
-            endDate: flexDay(dayDate(54)),
-            lane: personalLane
-        )
-
-        let anniversary = TimelineEvent(
-            title: "Anniversary Dinner",
-            eventDescription: "Reservation at the Italian place",
-            startDate: flexDay(dayDate(58)),
-            lane: personalLane
-        )
-        let allEvents: [TimelineEvent] = [
-            kickoff, sprint1, designReview, sprint2, clientDemo,
-            sprint3, codeFreeze, qaPhase, launchDay, teamRetro,
-            birthday, vacation, dentist, moveIn, concert,
-            bookClub, homReno, halfMarathon, familyVisit, anniversary,
-        ]
-        for event in allEvents {
-            modelContext.insert(event)
-        }
-
-        // ── Sample Eras ──
-
-        let sprintPhase = Era(
-            name: "Sprint Phase",
-            startDate: flexDay(today),
-            endDate: flexDay(dayDate(42)),
-            sortOrder: 0
-        )
-        let vacationSeason = Era(
-            name: "Vacation Season",
-            startDate: flexDay(dayDate(10)),
-            endDate: flexDay(dayDate(17)),
-            sortOrder: 1
-        )
-
-        modelContext.insert(sprintPhase)
-        modelContext.insert(vacationSeason)
-
-        fitToContent = true
     }
 }
 

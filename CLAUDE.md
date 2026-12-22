@@ -54,7 +54,7 @@ ContentView
 │           ├── EraBandView[]     # Background bands behind lanes (ZStack)
 │           ├── LaneRowView[]     # One per lane, dynamic height via overlap layout
 │           │   └── EventView[]   # Point (dot) or span (bar), with system tooltips
-│           ├── .inspector()       # InspectorView (trailing panel, ⌘I) — event detail, lane editor, or era editor
+│           ├── .inspector()       # InspectorView (trailing panel, ⌘I) — read-only event, lane or era details
 │           ├── Gesture handlers  # Pan and zoom, fit-to-content
 │           └── TimelineExporter  # PDF/PNG export (⇧⌘P / ⇧⌘G)
 ```
@@ -70,7 +70,8 @@ Rules to keep:
 
 - Never write to a file the app has open. If any running copy of the app doesn't answer, the CLI stops with an error.
 - Every document command calls `Sandbox.check()` first. A sandbox can block file coordination, and can also hide running copies of the app, so never bypass the check or fall back to uncoordinated writes.
-- Edits are validated on a `DocumentSnapshot` first, so a failed batch changes nothing. Never use `ModelContext.rollback()` on a live document: it would discard the user's unsaved edits.
+- Edits are validated on a `DocumentSnapshot` first, so a failed batch changes nothing. Never use `ModelContext.rollback()` on a live document: it would discard earlier unsaved edits.
+- The app is a viewer. Don't add interface controls that change a document; `ReadOnlyInterfaceTests` checks for them.
 - There is one supported document format and no migration plan.
 - SwiftData edits don't set `NSDocument.isDocumentEdited`; use `hasUnsavedTimelineChanges`.
 - `timeliner --help` is the user guide: it must be enough for a person or agent with no other context. When behavior changes, update the help. The `help` test suite runs every example exactly as printed, so keep example lines within 80 columns.
@@ -117,8 +118,7 @@ Timeliner/
 │   ├── EventView.swift
 │   ├── LaneRowView.swift
 │   ├── EraBandView.swift           # Background band for era/period date ranges
-│   ├── EventInspectorView.swift    # Inspector panel: read-only event detail, editable lane/era properties
-│   ├── FlexibleDateEditor.swift    # Reusable progressive date fields
+│   ├── EventInspectorView.swift    # Inspector panel: read-only details
 │   ├── UnassignedLaneRowView.swift  # Dedicated row view for events without a lane
 │   ├── ScrollWheelOverlay.swift    # NSEvent local monitor for precise scroll/pan handling
 │   ├── Color+Hex.swift             # Color↔hex string conversion extension
@@ -166,7 +166,7 @@ open ~/Library/Developer/Xcode/DerivedData/Timeliner-*/Build/Products/Debug/Time
 
 ## Current State (v1.2 — AI-Driven UI)
 
-**Editing model:** Timeliner is a visualization-first app. The primary editing interface is Claude Code running the embedded `timeliner` command-line tool. The app UI is for viewing timelines and spatial interactions (dragging events). Event/lane/era creation and property editing are done with the CLI.
+**Editing model:** The app is a viewer: nothing in its interface edits a timeline, apart from undoing and redoing the tool's edits. All editing is done with the embedded `timeliner` command-line tool, usually by an AI agent.
 
 Implemented:
 - ✅ Core data model with FlexibleDate precision
@@ -179,15 +179,13 @@ Implemented:
 - ✅ Fit-to-content viewport scaling (auto-fits on document load via async task, toolbar button, and View menu item with ⌘0)
 - ✅ Adaptive time axis (hours → decades) with refined tick spacing thresholds and calendar-anchored label cadence (labels stay stable during resize/scroll)
 - ✅ Timezone-aware FlexibleDate (UTC storage for time-precision, local display)
-- ✅ Sidebar for lane and era listing (view, reorder, delete); selecting a lane or era highlights it and opens the inspector for inline editing
+- ✅ Sidebar for lane and era listing (view only); selecting a lane or era highlights it and opens the inspector
 - ✅ System tooltips on events showing title (replaced hover popovers to avoid click interference)
 - ✅ Point event labels: toggled via View > Show Point Labels (⌘L) and toolbar button, with vertical connector lines and tiered stagger layout (up to 4 above tiers, 2 below tiers) to avoid collisions; biased above, lanes expand dynamically; two-pass layout — first assigns tiers via label-to-label collision, then computes horizontal offsets so label text avoids connector lines from higher-tier labels
-- ✅ Inspector panel: trailing `.inspector()` panel toggled via toolbar button (info.circle) or ⌘I; shows read-only event details (title, description, lane, dates, copy-to-clipboard) when an event is selected, or editable lane properties (name, color) / era properties (name, start/end dates) when a lane or era is selected from the sidebar; auto-opens on lane/era selection
-- ✅ Event dragging: drag point or span events to move them in time; drag left/right edges of spans to resize (change start/end date); 6pt edge hit zones for resize detection; dates snap to event's own precision on commit; minimum duration of one precision unit enforced; global coordinate space for jitter-free dragging; GeometryReader-based edge detection for spans
+- ✅ Inspector panel: trailing `.inspector()` panel toggled via toolbar button (info.circle) or ⌘I; shows read-only details of the selected event (with copy-to-clipboard), lane or era; auto-opens on lane/era selection
 - ✅ PDF and PNG export: File > Export > Export as PDF (⇧⌘P) or Export as PNG (⇧⌘G); export geometry matches current viewport zoom level; PNG uses @2x rasterization for crisp output; always includes point event labels; light/dark appearance matches current app theme; `TimelineExporter` with self-contained `TimelineExportView` and export-only lane row views (no gesture handlers)
-- ✅ `timeliner` command-line tool (primary editing interface): `doc`, `lane`, `event`, `era` and `apply`; see `timeliner --help`. Embedded at `Contents/Helpers/timeliner` (in `Contents/MacOS` it would collide with `Timeliner` on case-insensitive disks)
+- ✅ `timeliner` command-line tool (the only editing interface): `doc`, `lane`, `event`, `era` and `apply`; see `timeliner --help`. Embedded at `Contents/Helpers/timeliner` (in `Contents/MacOS` it would collide with `Timeliner` on case-insensitive disks)
 - ✅ AppleScript Standard Suite (`open`, `close`, `save`, `make new document`, `count`, `exists`, `quit`), backed by Cocoa's NSDocument scripting. Timeline contents are deliberately not scriptable
-- ✅ Lane color picker: `Color+Hex.swift` extension for Color↔hex conversion; lane color editing via inspector panel
 - ✅ Eras / Periods: cross-lane date ranges rendered as subtle background bands spanning all lanes; `EraBandView` renders with horizontal fade-in/fade-out at edges and centered name label with background pill; fixed `Color.primary.opacity(0.06)` color (works in light/dark mode)
 - ✅ Today line: vertical accent-colored line marking the current date, toggled via View > Show Today Line; visible when the current date is within the viewport
 - ✅ Centralized layout constants in `TimelineConstants.swift` (baseRowHeight, eventHeight, spanCornerRadius, connectionLineWidth, etc.)
@@ -204,10 +202,8 @@ These were explicitly deferred but the model accommodates them:
 6. **Search** - Find events by title/description
 7. ~~**Eras / Periods**~~ - Implemented in v1.1
 8. ~~**Export**~~ - PDF and PNG export implemented in v1.2; CSV/JSON import/export still deferred
-9. **Keyboard Navigation** - Arrow keys between events, Enter to open inspector, Delete to remove; power-user workflow
-10. **Undo/Redo** - SwiftData + UndoManager integration for model mutations (inspector edits, dragging, creation)
-11. **Multi-Select & Bulk Operations** - Shift/Cmd-click to select multiple events; bulk move, delete, or lane reassignment
-12. **Test Coverage** - TimelineLayoutEngine collision detection, TimelineExporter PDF/PNG generation, gesture handling (drag, resize, pan, zoom)
+9. **Keyboard Navigation** - Arrow keys between events, Enter to open inspector
+10. **Test Coverage** - TimelineLayoutEngine collision detection, TimelineExporter PDF/PNG generation, gesture handling (pan, zoom)
 
 ## Design Documents
 

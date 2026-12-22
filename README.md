@@ -2,7 +2,7 @@
 
 A native macOS document-based app for visualizing events on a horizontal timeline. Built with SwiftUI and SwiftData.
 
-Timeliner is a **visualization-first** app. The primary way to create and edit timeline data is with the `timeliner` command-line tool (ideal for AI-assisted workflows via Claude Code or similar tools). The app UI focuses on viewing, navigating, and spatially interacting with timelines.
+Timeliner is a **viewer**: the app displays timelines and can't edit them, so nothing gets changed by accident. Timelines are created and edited with the `timeliner` command-line tool, which comes with the app and is ideal for AI agents such as Claude Code.
 
 ## Features
 
@@ -13,8 +13,7 @@ Timeliner is a **visualization-first** app. The primary way to create and edit t
 - **Eras** — Mark date ranges as named background bands that span all lanes (e.g. "Q1", "Vacation")
 - **Pan and zoom** — Drag or scroll horizontally to pan; pinch to zoom. Fit-to-content with **Cmd+0**
 - **Adaptive time axis** — Tick labels adjust from hours to decades depending on zoom level
-- **Drag to move and resize** — Drag events to reposition them in time; drag the edges of span events to change their start or end date
-- **Inspector panel** — View event details (read-only) or edit lane/era properties inline in a sidebar panel (**Cmd+I**); auto-opens when selecting a lane or era
+- **Inspector panel** — View the details of an event, lane or era in a side panel (**Cmd+I**); opens when you select a lane or era
 - **Point event labels** — Toggle labels on point events with **Cmd+L**; labels auto-stagger to avoid overlaps
 - **Connection lines** — Git-style railroad-track lines connect events within a lane
 - **Today line** — A vertical accent-colored line marks the current date on the timeline (toggle via **View > Show Today Line**)
@@ -28,7 +27,7 @@ Timeliner is a **visualization-first** app. The primary way to create and edit t
 
 Events, lanes, and eras are created and modified with the `timeliner` command-line tool. This makes Timeliner well-suited for AI-driven workflows where an assistant (e.g. Claude Code) populates timelines programmatically.
 
-Lanes and eras can be viewed, reordered, and deleted from the sidebar. Click a lane or era to edit its properties in the inspector panel.
+The app itself doesn't edit. If a document is open when the tool changes it, its window updates right away, and **Edit > Undo** reverses the change.
 
 ### Navigating
 
@@ -37,16 +36,13 @@ Lanes and eras can be viewed, reordered, and deleted from the sidebar. Click a l
 - **Pinch** on the time axis to zoom
 - **Cmd+0** to fit all events in view
 
-### Interacting with events
+### Viewing details
 
-- **Drag** events to reposition them in time
-- **Drag** the left or right edge of a span event to resize it
+- **Click** an event, or a lane or era in the sidebar, to select it
 - **Cmd+I** to open the inspector and view event details
 - **Hover** over an event to see its title in a tooltip
 
-### Organizing
-
-Use the sidebar to view, reorder, and delete lanes and eras. Click a lane or era to open the inspector panel where you can edit its properties (name, color, dates). Events without a lane appear in an "Unassigned" section at the bottom.
+Events without a lane appear in an "Unassigned" section at the bottom.
 
 ### Exporting
 
@@ -54,7 +50,7 @@ Use **File > Export > Export as PDF…** (**Shift+Cmd+P**) or **Export as PNG…
 
 ### Command line
 
-The `timeliner` tool is the primary way to edit timeline data. It comes inside the app and works whether or not a document is open.
+The `timeliner` tool is the way to edit timeline data. It comes inside the app and works whether or not a document is open.
 
 **With an AI agent**, such as Claude Code: choose **Help > Using Timeliner from the Command Line**, click **Copy Instructions for Agent**, and paste them to your agent along with what you'd like ("make a timeline of the Apollo missions"). Or tell it yourself:
 
