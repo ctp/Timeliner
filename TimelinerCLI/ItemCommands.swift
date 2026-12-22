@@ -1,0 +1,175 @@
+//
+//  ItemCommands.swift
+//  The `lane`, `event` and `era` commands.
+//
+
+import ArgumentParser
+import Foundation
+
+struct LaneCommand: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "lane", abstract: "Work with lanes.",
+        subcommands: [List.self, Get.self, Add.self, Set.self, Delete.self])
+
+    struct List: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "List lanes in display order.")
+        @OptionGroup var options: DocumentOptions
+        func run() throws { try options.list(\.lanes) }
+    }
+
+    struct Get: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Show one lane.")
+        @Argument(help: "The lane's id or exact name.") var lane: String
+        @OptionGroup var options: DocumentOptions
+        func run() throws { try options.get(lane, from: \.lanes) }
+    }
+
+    struct Add: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Add a lane.")
+        @Option(help: "The lane's name.") var name: String
+        @Option(help: "A hex color such as #3498DB.") var color: String?
+        @Option(help: "Display position; lower comes first. Defaults to last.") var order: Int?
+        @OptionGroup var options: DocumentOptions
+        func run() throws {
+            var operation = Operation(.add, .lane)
+            (operation.name, operation.color, operation.order) = (name, color, order)
+            try options.run([operation])
+        }
+    }
+
+    struct Set: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Change a lane.")
+        @Argument(help: "The lane's id or exact name.") var lane: String
+        @Option(help: "A new name.") var name: String?
+        @Option(help: "A hex color such as #3498DB.") var color: String?
+        @Option(help: "Display position; lower comes first.") var order: Int?
+        @OptionGroup var options: DocumentOptions
+        func run() throws {
+            var operation = Operation(.set, .lane, target: lane)
+            (operation.name, operation.color, operation.order) = (name, color, order)
+            try options.run([operation])
+        }
+    }
+
+    struct Delete: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Delete a lane. Its events are kept, without a lane.")
+        @Argument(help: "The lane's id or exact name.") var lane: String
+        @OptionGroup var options: DocumentOptions
+        func run() throws { try options.run([Operation(.delete, .lane, target: lane)]) }
+    }
+}
+
+struct EventCommand: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "event", abstract: "Work with events.",
+        subcommands: [List.self, Get.self, Add.self, Set.self, Delete.self])
+
+    struct List: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "List events by start date.")
+        @OptionGroup var options: DocumentOptions
+        func run() throws { try options.list(\.events) }
+    }
+
+    struct Get: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Show one event.")
+        @Argument(help: "The event's id or exact title.") var event: String
+        @OptionGroup var options: DocumentOptions
+        func run() throws { try options.get(event, from: \.events) }
+    }
+
+    struct Add: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Add an event. Without --end it is a single point in time.")
+        @Option(help: "The event's title.") var title: String
+        @Option(help: "The start date.") var start: String
+        @Option(help: "The end date.") var end: String?
+        @Option(help: "The id or exact name of its lane.") var lane: String?
+        @Option(help: "A longer description.") var description: String?
+        @OptionGroup var options: DocumentOptions
+        func run() throws {
+            var operation = Operation(.add, .event)
+            (operation.title, operation.start, operation.end) = (title, start, end)
+            (operation.lane, operation.description) = (lane, description)
+            try options.run([operation])
+        }
+    }
+
+    struct Set: ParsableCommand {
+        static let configuration = CommandConfiguration(
+            abstract: "Change an event.", discussion: "Pass \"\" to clear --end, --lane or --description.")
+        @Argument(help: "The event's id or exact title.") var event: String
+        @Option(help: "A new title.") var title: String?
+        @Option(help: "The start date.") var start: String?
+        @Option(help: "The end date.") var end: String?
+        @Option(help: "The id or exact name of its lane.") var lane: String?
+        @Option(help: "A longer description.") var description: String?
+        @OptionGroup var options: DocumentOptions
+        func run() throws {
+            var operation = Operation(.set, .event, target: event)
+            (operation.title, operation.start, operation.end) = (title, start, end)
+            (operation.lane, operation.description) = (lane, description)
+            try options.run([operation])
+        }
+    }
+
+    struct Delete: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Delete an event.")
+        @Argument(help: "The event's id or exact title.") var event: String
+        @OptionGroup var options: DocumentOptions
+        func run() throws { try options.run([Operation(.delete, .event, target: event)]) }
+    }
+}
+
+struct EraCommand: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "era", abstract: "Work with eras.",
+        subcommands: [List.self, Get.self, Add.self, Set.self, Delete.self])
+
+    struct List: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "List eras.")
+        @OptionGroup var options: DocumentOptions
+        func run() throws { try options.list(\.eras) }
+    }
+
+    struct Get: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Show one era.")
+        @Argument(help: "The era's id or exact name.") var era: String
+        @OptionGroup var options: DocumentOptions
+        func run() throws { try options.get(era, from: \.eras) }
+    }
+
+    struct Add: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Add an era.")
+        @Option(help: "The era's name.") var name: String
+        @Option(help: "The start date.") var start: String
+        @Option(help: "The end date.") var end: String
+        @Option(help: "0 sorts by date; higher numbers come after those, in order.") var order: Int?
+        @OptionGroup var options: DocumentOptions
+        func run() throws {
+            var operation = Operation(.add, .era)
+            (operation.name, operation.start, operation.end, operation.order) = (name, start, end, order)
+            try options.run([operation])
+        }
+    }
+
+    struct Set: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Change an era.")
+        @Argument(help: "The era's id or exact name.") var era: String
+        @Option(help: "A new name.") var name: String?
+        @Option(help: "The start date.") var start: String?
+        @Option(help: "The end date.") var end: String?
+        @Option(help: "0 sorts by date; higher numbers come after those, in order.") var order: Int?
+        @OptionGroup var options: DocumentOptions
+        func run() throws {
+            var operation = Operation(.set, .era, target: era)
+            (operation.name, operation.start, operation.end, operation.order) = (name, start, end, order)
+            try options.run([operation])
+        }
+    }
+
+    struct Delete: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Delete an era.")
+        @Argument(help: "The era's id or exact name.") var era: String
+        @OptionGroup var options: DocumentOptions
+        func run() throws { try options.run([Operation(.delete, .era, target: era)]) }
+    }
+}

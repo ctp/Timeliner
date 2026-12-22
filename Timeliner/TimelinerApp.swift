@@ -12,7 +12,7 @@ struct TimelinerApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: TimelinerAppDelegate
 
     var body: some Scene {
-        DocumentGroup(editing: .timelinerDocument, migrationPlan: TimelinerMigrationPlan.self) {
+        DocumentGroup(editing: TimelinerSchema.models, contentType: .timelinerDocument) {
             ContentView()
         }
         .commands {
@@ -24,6 +24,11 @@ struct TimelinerApp: App {
 class TimelinerAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         removeShareMenu()
+        AutomationServer.shared.start()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        AutomationServer.shared.stop()
     }
 
     private func removeShareMenu() {
@@ -56,6 +61,12 @@ struct TimelineCommands: Commands {
     @FocusedBinding(\.showTodayLine) private var showTodayLine
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button("Install Command Line Tool\u{2026}") {
+                CommandLineToolInstaller.install()
+            }
+        }
+
         CommandGroup(after: .saveItem) {
             Menu("Export") {
                 Button("Export as PDF\u{2026}") {
@@ -106,35 +117,3 @@ extension UTType {
         UTType(importedAs: "com.timeliner.document")
     }
 }
-
-struct TimelinerMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [VersionedSchema.Type] = [
-        TimelinerVersionedSchemaV1.self,
-        TimelinerVersionedSchema.self,
-    ]
-
-    static var stages: [MigrationStage] = [
-        .lightweight(fromVersion: TimelinerVersionedSchemaV1.self,
-                     toVersion: TimelinerVersionedSchema.self),
-    ]
-}
-
-struct TimelinerVersionedSchemaV1: VersionedSchema {
-    static var versionIdentifier = Schema.Version(1, 0, 0)
-
-    static var models: [any PersistentModel.Type] = [
-        TimelineEvent.self,
-        Lane.self,
-    ]
-}
-
-struct TimelinerVersionedSchema: VersionedSchema {
-    static var versionIdentifier = Schema.Version(1, 1, 0)
-
-    static var models: [any PersistentModel.Type] = [
-        TimelineEvent.self,
-        Lane.self,
-        Era.self,
-    ]
-}
-

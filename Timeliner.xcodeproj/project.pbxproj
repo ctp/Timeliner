@@ -6,7 +6,19 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		5CEBA5082F27536200260448 /* timeliner in Embed Command Line Tool */ = {isa = PBXBuildFile; fileRef = 5CEBA5012F27536200260448 /* timeliner */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		5CEBA50F2F27536200260448 /* ArgumentParser in Frameworks */ = {isa = PBXBuildFile; productRef = 5CEBA50E2F27536200260448 /* ArgumentParser */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
+		5CEBA50A2F27536200260448 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5CEBA3F72F27536000260448 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5CEBA5002F27536200260448;
+			remoteInfo = TimelinerCLI;
+		};
 		5CEBA4102F27536200260448 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 5CEBA3F72F27536000260448 /* Project object */;
@@ -16,9 +28,24 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		5CEBA5072F27536200260448 /* Embed Command Line Tool */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Helpers;
+			dstSubfolderSpec = 1;
+			files = (
+				5CEBA5082F27536200260448 /* timeliner in Embed Command Line Tool */,
+			);
+			name = "Embed Command Line Tool";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		5CEBA3FF2F27536000260448 /* Timeliner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Timeliner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5CEBA40F2F27536200260448 /* TimelinerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TimelinerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5CEBA5012F27536200260448 /* timeliner */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = timeliner; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -45,6 +72,16 @@
 			path = TimelinerTests;
 			sourceTree = "<group>";
 		};
+		5CEBA50B2F27536200260448 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		5CEBA50C2F27536200260448 /* TimelinerCLI */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TimelinerCLI;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -62,6 +99,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5CEBA5032F27536200260448 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5CEBA50F2F27536200260448 /* ArgumentParser in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -69,6 +114,8 @@
 			isa = PBXGroup;
 			children = (
 				5CEBA4012F27536000260448 /* Timeliner */,
+				5CEBA50B2F27536200260448 /* Shared */,
+				5CEBA50C2F27536200260448 /* TimelinerCLI */,
 				5CEBA4122F27536200260448 /* TimelinerTests */,
 				5CEBA4002F27536000260448 /* Products */,
 			);
@@ -79,6 +126,7 @@
 			children = (
 				5CEBA3FF2F27536000260448 /* Timeliner.app */,
 				5CEBA40F2F27536200260448 /* TimelinerTests.xctest */,
+				5CEBA5012F27536200260448 /* timeliner */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -93,12 +141,15 @@
 				5CEBA3FB2F27536000260448 /* Sources */,
 				5CEBA3FC2F27536000260448 /* Frameworks */,
 				5CEBA3FD2F27536000260448 /* Resources */,
+				5CEBA5072F27536200260448 /* Embed Command Line Tool */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				5CEBA5092F27536200260448 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				5CEBA50B2F27536200260448 /* Shared */,
 				5CEBA4012F27536000260448 /* Timeliner */,
 			);
 			name = Timeliner;
@@ -131,6 +182,29 @@
 			productReference = 5CEBA40F2F27536200260448 /* TimelinerTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		5CEBA5002F27536200260448 /* TimelinerCLI */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5CEBA5042F27536200260448 /* Build configuration list for PBXNativeTarget "TimelinerCLI" */;
+			buildPhases = (
+				5CEBA5022F27536200260448 /* Sources */,
+				5CEBA5032F27536200260448 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5CEBA50B2F27536200260448 /* Shared */,
+				5CEBA50C2F27536200260448 /* TimelinerCLI */,
+			);
+			name = TimelinerCLI;
+			packageProductDependencies = (
+				5CEBA50E2F27536200260448 /* ArgumentParser */,
+			);
+			productName = TimelinerCLI;
+			productReference = 5CEBA5012F27536200260448 /* timeliner */;
+			productType = "com.apple.product-type.tool";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -159,6 +233,9 @@
 			);
 			mainGroup = 5CEBA3F62F27536000260448;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				5CEBA50D2F27536200260448 /* XCRemoteSwiftPackageReference "swift-argument-parser" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5CEBA4002F27536000260448 /* Products */;
 			projectDirPath = "";
@@ -166,6 +243,7 @@
 			targets = (
 				5CEBA3FE2F27536000260448 /* Timeliner */,
 				5CEBA40E2F27536200260448 /* TimelinerTests */,
+				5CEBA5002F27536200260448 /* TimelinerCLI */,
 			);
 		};
 /* End PBXProject section */
@@ -202,6 +280,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5CEBA5022F27536200260448 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -209,6 +294,11 @@
 			isa = PBXTargetDependency;
 			target = 5CEBA3FE2F27536000260448 /* Timeliner */;
 			targetProxy = 5CEBA4102F27536200260448 /* PBXContainerItemProxy */;
+		};
+		5CEBA5092F27536200260448 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5CEBA5002F27536200260448 /* TimelinerCLI */;
+			targetProxy = 5CEBA50A2F27536200260448 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -483,6 +573,46 @@
 			};
 			name = Release;
 		};
+		5CEBA5052F27536200260448 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = 93NRUP3A24;
+				ENABLE_HARDENED_RUNTIME = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.2;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.playswithfire.Timeliner.cli";
+				PRODUCT_MODULE_NAME = TimelinerCLI;
+				PRODUCT_NAME = timeliner;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		5CEBA5062F27536200260448 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = 93NRUP3A24;
+				ENABLE_HARDENED_RUNTIME = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.2;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.playswithfire.Timeliner.cli";
+				PRODUCT_MODULE_NAME = TimelinerCLI;
+				PRODUCT_NAME = timeliner;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -513,7 +643,35 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		5CEBA5042F27536200260448 /* Build configuration list for PBXNativeTarget "TimelinerCLI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5CEBA5052F27536200260448 /* Debug */,
+				5CEBA5062F27536200260448 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		5CEBA50D2F27536200260448 /* XCRemoteSwiftPackageReference "swift-argument-parser" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-argument-parser";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.8.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5CEBA50E2F27536200260448 /* ArgumentParser */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5CEBA50D2F27536200260448 /* XCRemoteSwiftPackageReference "swift-argument-parser" */;
+			productName = ArgumentParser;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 5CEBA3F72F27536000260448 /* Project object */;
 }
