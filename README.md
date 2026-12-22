@@ -2,7 +2,7 @@
 
 A native macOS document-based app for visualizing events on a horizontal timeline. Built with SwiftUI and SwiftData.
 
-Timeliner is a **visualization-first** app. The primary way to create and edit timeline data is through AppleScript automation (ideal for AI-assisted workflows via Claude Code or similar tools). The app UI focuses on viewing, navigating, and spatially interacting with timelines.
+Timeliner is a **visualization-first** app. The primary way to create and edit timeline data is with the `timeliner` command-line tool (ideal for AI-assisted workflows via Claude Code or similar tools). The app UI focuses on viewing, navigating, and spatially interacting with timelines.
 
 ## Features
 
@@ -19,13 +19,14 @@ Timeliner is a **visualization-first** app. The primary way to create and edit t
 - **Connection lines** — Git-style railroad-track lines connect events within a lane
 - **Today line** — A vertical accent-colored line marks the current date on the timeline (toggle via **View > Show Today Line**)
 - **Export** — Export the timeline as a PDF or PNG via **File > Export** (**Shift+Cmd+P** / **Shift+Cmd+G**)
-- **AppleScript** — Full automation support for creating, querying, saving, and modifying events, lanes, and eras
+- **Command-line tool** — Create, query and edit documents with `timeliner`, whether or not they're open
+- **AppleScript** — Standard document commands (open, close, save, and so on)
 
 ## Usage
 
 ### Creating and editing data
 
-Events, lanes, and eras are created and modified via AppleScript. This makes Timeliner well-suited for AI-driven workflows where an assistant (e.g. Claude Code) populates timelines programmatically.
+Events, lanes, and eras are created and modified with the `timeliner` command-line tool. This makes Timeliner well-suited for AI-driven workflows where an assistant (e.g. Claude Code) populates timelines programmatically.
 
 Lanes and eras can be viewed, reordered, and deleted from the sidebar. Click a lane or era to edit its properties in the inspector panel.
 
@@ -51,30 +52,29 @@ Use the sidebar to view, reorder, and delete lanes and eras. Click a lane or era
 
 Use **File > Export > Export as PDF…** (**Shift+Cmd+P**) or **Export as PNG…** (**Shift+Cmd+G**) to save the full timeline as a static image. The export matches the current viewport zoom level and always includes point event labels. The color scheme (light or dark) matches the app's current appearance.
 
-### AppleScript
+### Command line
 
-Timeliner's primary data editing interface is AppleScript. You aren't expected to write AppleScript yourself — instead, an AI coding agent like Claude Code or Gemini CLI drives the app on your behalf using natural language. You describe what you want ("add a lane called Work with three events in June") and the agent translates that into the appropriate AppleScript commands.
+The `timeliner` tool is the primary way to edit timeline data. You can use it yourself, but it's designed for an AI coding agent such as Claude Code: you describe what you want ("add a lane called Work with three events in June") and the agent runs the commands.
 
-Full CRUD support for documents, lanes, events, and eras:
+The tool is inside the app at `Timeliner.app/Contents/Helpers/timeliner`. Choose **Timeliner > Install Command Line Tool…** to make it available as `timeliner` in Terminal.
 
-```applescript
-tell application "Timeliner"
-    set doc to make new document
-    set myLane to make new lane in doc with properties {name:"Work", color:"#3498DB"}
-    make new timeline event in doc with properties {
-        title:"Project Kickoff",
-        start date:"2024-06-01",
-        assigned lane:myLane
-    }
-    make new era in doc with properties {
-        name:"Sprint 1",
-        start date:"2024-06-01",
-        end date:"2024-06-14"
-    }
-end tell
+```bash
+timeliner doc new Work.timeliner
+timeliner lane add --doc Work.timeliner --name Work --color "#3498DB"
+timeliner event add --doc Work.timeliner --title "Project Kickoff" --start 2024-06-01 --lane Work
+timeliner era add --doc Work.timeliner --name "Sprint 1" --start 2024-06-01 --end 2024-06-14
+timeliner doc show --doc Work.timeliner --json
 ```
 
-Supported operations: `make`, `delete`, `save`, `count`, `exists`, property get/set, `whose` clause filtering, lane assignment and reassignment.
+- **Open documents** update live in their windows, as one undo step per command. Use `timeliner doc save` to save them. `--doc` can be a path or the document's name, and is optional when only one is open.
+- **Closed documents** are edited and saved directly, without starting the app.
+- **Many edits at once:** `timeliner apply` takes a JSON array and applies all of it or none. See `timeliner help apply`.
+
+Run `timeliner --help`, or `timeliner help event add` for one command.
+
+### AppleScript
+
+Timeliner supports the standard document commands: `open`, `close`, `save`, `make new document`, `count`, `exists` and `quit`. Lanes, events and eras aren't scriptable; use the command-line tool.
 
 ## Building
 
@@ -88,6 +88,9 @@ xcodebuild build -scheme Timeliner -destination 'platform=macOS'
 
 ```bash
 xcodebuild test -scheme Timeliner -destination 'platform=macOS' -only-testing:TimelinerTests
+
+# Command-line tool and AppleScript, end to end (quit Timeliner first)
+scripts/test-cli.sh path/to/Timeliner.app
 ```
 
 ## Technical Overview
@@ -116,10 +119,10 @@ xcodebuild test -scheme Timeliner -destination 'platform=macOS' -only-testing:Ti
 
 ```
 MyTimeline.timeliner/
-  default.store     # SwiftData SQLite database
+  StoreContent      # SwiftData SQLite database
 ```
 
-The schema is versioned. The current version is 1.1.0, which added `Era` support via a lightweight migration from 1.0.0.
+There is one supported format. Documents created before eras were added are not supported.
 
 ### Coordinate system
 

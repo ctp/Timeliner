@@ -34,7 +34,7 @@ Timeliner is a macOS Catalyst timeline visualization app built with SwiftUI and 
 Documents use `.timeliner` extension and are packages (folders that appear as single files):
 ```
 MyTimeline.timeliner/
-├── default.store          # SwiftData SQLite database
+├── StoreContent           # SwiftData SQLite database
 └── (future: Attachments/) # Reserved for media
 ```
 
@@ -59,6 +59,20 @@ ContentView
 │           └── TimelineExporter  # PDF/PNG export (⇧⌘P / ⇧⌘G)
 ```
 
+### Command-line automation
+
+`DocumentClient` picks a route for each `timeliner` command:
+
+- **Document open in the app:** JSON over `~/Library/Application Support/Timeliner/automation-<pid>.sock`. `CommandHandler` edits the live `ModelContext` as one undo step. Not saved until `doc save` or the window closes.
+- **Document closed:** `ClosedDocument` edits the file through SwiftData inside an `NSFileCoordinator` write, saves, and merges SQLite's log into `StoreContent`. Reads use a temporary copy.
+
+Rules to keep:
+
+- Never write to a file the app has open. If any running copy of the app doesn't answer, the CLI stops with an error.
+- Edits are validated on a `DocumentSnapshot` first, so a failed batch changes nothing. Never use `ModelContext.rollback()` on a live document: it would discard the user's unsaved edits.
+- There is one supported document format and no migration plan.
+- SwiftData edits don't set `NSDocument.isDocumentEdited`; use `hasUnsavedTimelineChanges`.
+
 ### Coordinate System
 
 `TimelineViewport` manages the mapping between dates and screen positions:
@@ -69,12 +83,26 @@ ContentView
 ## File Locations
 
 ```
+Shared/                             # Compiled into both the app and the CLI
+├── Models/                         # FlexibleDate, TimelineEvent, Lane, Era
+├── AutomationProtocol.swift        # JSON request/response and edit (Operation) types
+├── AutomationSocket.swift          # Unix-socket plumbing
+├── DocumentSnapshot.swift          # Value-type copy of a document; validates and applies edits
+└── DocumentStore.swift             # Snapshot <-> ModelContext, TimelinerSchema
+TimelinerCLI/                       # The `timeliner` tool (module TimelinerCLI)
+├── TimelinerCommand.swift          # Entry point, shared options, `apply`
+├── DocCommands.swift, ItemCommands.swift
+├── DocumentClient.swift            # Chooses the app or direct file access
+├── AppConnection.swift             # Talks to running copies of the app
+├── ClosedDocument.swift            # Direct SwiftData access to closed files
+└── Output.swift
+scripts/test-cli.sh                 # End-to-end tests (closed, live, applescript)
 Timeliner/
-├── Models/
-│   ├── FlexibleDate.swift
-│   ├── TimelineEvent.swift
-│   ├── Lane.swift
-│   └── Era.swift
+├── Automation/
+│   ├── AutomationServer.swift      # Per-process socket server
+│   ├── CommandHandler.swift        # Runs requests on open documents
+│   ├── DocumentRegistry.swift      # Maps NSDocuments to ModelContexts
+│   └── CommandLineToolInstaller.swift
 ├── Views/
 │   ├── TimelineLayoutEngine.swift  # Shared layout types, collision layout, label placement, connection lines
 │   ├── TimelineConstants.swift     # Centralized layout constants (row heights, event sizing, etc.)
@@ -94,17 +122,8 @@ Timeliner/
 │       ├── LaneListView.swift
 │       └── EraListView.swift
 ├── Scripting/
-│   ├── Timeliner.sdef              # AppleScript dictionary definition
-│   ├── DocumentRegistry.swift      # Singleton mapping documents to ModelContexts
-│   ├── ScriptableDocument.swift    # NSObject wrapper for document scripting
-│   ├── ScriptableLane.swift        # NSObject wrapper for Lane scripting
-│   ├── ScriptableEvent.swift       # NSObject wrapper for TimelineEvent scripting
-│   ├── ScriptableEra.swift         # NSObject wrapper for Era scripting
-│   ├── CreateDocumentCommand.swift # Custom NSCreateCommand for make/lane/event creation
-│   ├── TimelinerDeleteCommand.swift # Custom delete handler
-│   ├── TimelinerSaveCommand.swift  # Custom save/save-as handler bridging to NSDocument
-│   ├── SaveAsCompletionHandler.swift # Completion handler for save-as with DocumentRegistry update
-│   └── NSApplication+Scripting.swift  # KVC entry point for scriptableDocuments
+│   ├── Timeliner.sdef              # Standard Suite only
+│   └── StandardSuite.swift         # `make new document` and `modified`
 ├── ContentView.swift
 ├── TimelinerApp.swift
 └── Info.plist
@@ -118,7 +137,12 @@ xcodebuild test -scheme Timeliner -destination 'platform=macOS' -only-testing:Ti
 
 # Specific test file
 xcodebuild test -scheme Timeliner -destination 'platform=macOS' -only-testing:TimelinerTests/FlexibleDateTests
+
+# Command-line tool and AppleScript, end to end (quit Timeliner first)
+scripts/test-cli.sh path/to/Timeliner.app [closed|live|applescript]
 ```
+
+The scheme's `SQLITE_ENABLE_FILE_ASSERTIONS` applies to Run but not Test: SwiftUI deletes its blank startup document while it's open, which that setting turns into a crash.
 
 **Note:** SourceKit may show false "No such module 'Testing'" errors in the IDE. These are indexing issues—tests compile and run correctly.
 
@@ -136,7 +160,7 @@ open ~/Library/Developer/Xcode/DerivedData/Timeliner-*/Build/Products/Debug/Time
 
 ## Current State (v1.2 — AI-Driven UI)
 
-**Editing model:** Timeliner is a visualization-first app. The primary editing interface is Claude Code driving the app via AppleScript (`osascript`). The app UI is for viewing timelines and spatial interactions (dragging events). Event/lane/era creation and property editing are done through AppleScript CRUD commands.
+**Editing model:** Timeliner is a visualization-first app. The primary editing interface is Claude Code running the embedded `timeliner` command-line tool. The app UI is for viewing timelines and spatial interactions (dragging events). Event/lane/era creation and property editing are done with the CLI.
 
 Implemented:
 - ✅ Core data model with FlexibleDate precision
@@ -155,9 +179,10 @@ Implemented:
 - ✅ Inspector panel: trailing `.inspector()` panel toggled via toolbar button (info.circle) or ⌘I; shows read-only event details (title, description, lane, dates, copy-to-clipboard) when an event is selected, or editable lane properties (name, color) / era properties (name, start/end dates) when a lane or era is selected from the sidebar; auto-opens on lane/era selection
 - ✅ Event dragging: drag point or span events to move them in time; drag left/right edges of spans to resize (change start/end date); 6pt edge hit zones for resize detection; dates snap to event's own precision on commit; minimum duration of one precision unit enforced; global coordinate space for jitter-free dragging; GeometryReader-based edge detection for spans
 - ✅ PDF and PNG export: File > Export > Export as PDF (⇧⌘P) or Export as PNG (⇧⌘G); export geometry matches current viewport zoom level; PNG uses @2x rasterization for crisp output; always includes point event labels; light/dark appearance matches current app theme; `TimelineExporter` with self-contained `TimelineExportView` and export-only lane row views (no gesture handlers)
-- ✅ AppleScript support (primary editing interface): full CRUD via `osascript` — `make new document`, `make new lane`, `make new timeline event`, `make new era` (all return usable object specifiers for variable storage), `delete`, `count`, `exists`, property get/set, `whose` clause filtering, lane assignment and reassignment, date string comparison. SDEF scripting dictionary, DocumentRegistry bridging SwiftUI DocumentGroup to Cocoa Scripting, NSObject wrappers (ScriptableDocument/Lane/Event/Era) with KVC properties, custom TimelinerCreateCommand handling all object creation, TimelinerDeleteCommand for deletion, FlexibleDate ISO string parsing (`init?(isoString:)` / `.isoString`). Custom `TimelinerSaveCommand` bridges `save` and `save in` (save-as) to the underlying NSDocument via DocumentRegistry. **Note:** Era date properties are named `era start date` / `era end date` in AppleScript (not `start date` / `end date`) to avoid SDEF name collision with timeline event date properties. **Known limitation:** `close` and `open` commands do not work via script due to SwiftUI DocumentGroup dispatching these commands to ScriptableDocument wrappers rather than the underlying NSDocument; the app auto-saves so this is not critical for automation workflows.
+- ✅ `timeliner` command-line tool (primary editing interface): `doc`, `lane`, `event`, `era` and `apply`; see `timeliner --help`. Embedded at `Contents/Helpers/timeliner` (in `Contents/MacOS` it would collide with `Timeliner` on case-insensitive disks)
+- ✅ AppleScript Standard Suite (`open`, `close`, `save`, `make new document`, `count`, `exists`, `quit`), backed by Cocoa's NSDocument scripting. Timeline contents are deliberately not scriptable
 - ✅ Lane color picker: `Color+Hex.swift` extension for Color↔hex conversion; lane color editing via inspector panel
-- ✅ Eras / Periods: cross-lane date ranges rendered as subtle background bands spanning all lanes; `EraBandView` renders with horizontal fade-in/fade-out at edges and centered name label with background pill; fixed `Color.primary.opacity(0.06)` color (works in light/dark mode); full AppleScript support (`make new era`, `delete era`, property get/set with `era start date` / `era end date`); schema migration v1.0.0 → v1.1.0
+- ✅ Eras / Periods: cross-lane date ranges rendered as subtle background bands spanning all lanes; `EraBandView` renders with horizontal fade-in/fade-out at edges and centered name label with background pill; fixed `Color.primary.opacity(0.06)` color (works in light/dark mode)
 - ✅ Today line: vertical accent-colored line marking the current date, toggled via View > Show Today Line; visible when the current date is within the viewport
 - ✅ Centralized layout constants in `TimelineConstants.swift` (baseRowHeight, eventHeight, spanCornerRadius, connectionLineWidth, etc.)
 
@@ -176,7 +201,7 @@ These were explicitly deferred but the model accommodates them:
 9. **Keyboard Navigation** - Arrow keys between events, Enter to open inspector, Delete to remove; power-user workflow
 10. **Undo/Redo** - SwiftData + UndoManager integration for model mutations (inspector edits, dragging, creation)
 11. **Multi-Select & Bulk Operations** - Shift/Cmd-click to select multiple events; bulk move, delete, or lane reassignment
-12. **Test Coverage** - TimelineLayoutEngine collision detection, TimelineExporter PDF/PNG generation, gesture handling (drag, resize, pan, zoom), AppleScript commands
+12. **Test Coverage** - TimelineLayoutEngine collision detection, TimelineExporter PDF/PNG generation, gesture handling (drag, resize, pan, zoom)
 
 ## Design Documents
 
