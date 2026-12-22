@@ -146,6 +146,8 @@ xcodebuild test -scheme Timeliner -destination 'platform=macOS' -only-testing:Ti
 scripts/test-cli.sh path/to/Timeliner.app [closed|help|sandbox|live|applescript]
 ```
 
+A write command very occasionally dies with exit status 137 and no output, which can fail an end-to-end check. It's a macOS bug: `filecoordinationd` mistakes the tool for a suspended process that used the same process ID. The help tells users to check and rerun; a helper process to hide it was judged not worth the complexity.
+
 The scheme's `SQLITE_ENABLE_FILE_ASSERTIONS` applies to Run but not Test: SwiftUI deletes its blank startup document while it's open, which that setting turns into a crash.
 
 Code coverage and the auto-created test plan are off in the scheme: with either on, even Release builds of `timeliner` write a `default.profraw` file wherever they run. For a coverage report, use `xcodebuild test -enableCodeCoverage YES` with a separate `-derivedDataPath`.

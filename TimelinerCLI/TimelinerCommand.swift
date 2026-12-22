@@ -59,6 +59,9 @@ struct TimelinerCommand: ParsableCommand {
             Add --json for JSON output. Errors go to standard error with a nonzero exit \
             status. An edit that fails changes nothing.
 
+            If a command ends with exit status 137 and no message, macOS stopped it. Check \
+            the document, then run the command again if the change is missing.
+
             In a sandbox, such as the one ChatGPT's Codex uses, only the help may work: \
             other commands need macOS services that sandboxes often block. Ask the user to \
             approve running timeliner outside the sandbox.
