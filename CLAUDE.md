@@ -144,6 +144,8 @@ scripts/test-cli.sh path/to/Timeliner.app [closed|live|applescript]
 
 The scheme's `SQLITE_ENABLE_FILE_ASSERTIONS` applies to Run but not Test: SwiftUI deletes its blank startup document while it's open, which that setting turns into a crash.
 
+Code coverage and the auto-created test plan are off in the scheme: with either on, even Release builds of `timeliner` write a `default.profraw` file wherever they run. For a coverage report, use `xcodebuild test -enableCodeCoverage YES` with a separate `-derivedDataPath`.
+
 **Note:** SourceKit may show false "No such module 'Testing'" errors in the IDE. These are indexing issues—tests compile and run correctly.
 
 ## Build Commands

@@ -102,6 +102,8 @@ closed() {
     no "nothing open" 'No document is open' $tool lane list
     no "save needs an open document" "isn't open" $tool doc save --doc $doc
     chmod a-w $doc/StoreContent; no "read-only file" 'read-only' $tool lane add --name x --doc $doc; chmod u+w $doc/StoreContent
+    mkdir $dir/cwd; (cd $dir/cwd && $tool lane list --doc $doc >/dev/null)
+    [[ -z $(ls -A $dir/cwd) ]] && pass "leaves no files behind" || fail "leaves no files behind" "$(ls -A $dir/cwd)"
     running && fail "app stayed closed" || pass "app stayed closed"
 }
 
