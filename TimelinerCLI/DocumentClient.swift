@@ -62,8 +62,10 @@ struct DocumentClient {
 
     private func closedDocument() throws -> ClosedDocument {
         guard let file else {
-            throw AutomationError(target.map { "No open document is named \"\($0)\". For a closed document, give its path." }
-                ?? "No document is open. Use --doc to give a path.")
+            // Not open and no such file here: report it as a missing file.
+            if let target, target.hasSuffix(".timeliner") { return ClosedDocument(Paths.url(target)) }
+            throw AutomationError(target.map { "No open document is named \"\($0)\". For a closed document, give its path; 'timeliner doc list' shows open ones." }
+                ?? "No document is open. Use --doc with the path of a .timeliner file.")
         }
         return ClosedDocument(file)
     }

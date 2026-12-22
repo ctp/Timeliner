@@ -60,7 +60,9 @@ struct ClosedDocument {
     // MARK: - Helpers
 
     private func checkExists() throws {
-        guard FileManager.default.fileExists(atPath: path) else { throw AutomationError("\(path) doesn't exist.") }
+        guard FileManager.default.fileExists(atPath: path) else { 
+            throw AutomationError("\(path) doesn't exist. To create it, use 'timeliner doc new'.")
+         }
         guard FileManager.default.fileExists(atPath: url.appending(path: Self.storeName).path(percentEncoded: false)) else {
             throw AutomationError("\(path) isn't a Timeliner document.")
         }

@@ -67,6 +67,13 @@ struct TimelineCommands: Commands {
             }
         }
 
+        // Timeliner has no help book, so the standard item would only show an error.
+        CommandGroup(replacing: .help) {
+            Button("Using Timeliner from the Command Line") {
+                CommandLineHelp.show()
+            }
+        }
+
         CommandGroup(after: .saveItem) {
             Menu("Export") {
                 Button("Export as PDF\u{2026}") {

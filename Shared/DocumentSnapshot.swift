@@ -219,7 +219,8 @@ struct DocumentSnapshot {
         let matches = entries.indices.filter { entries[$0].1 == target }
         switch matches.count {
         case 1: return matches[0]
-        case 0: throw AutomationError("No \(type.rawValue) named \"\(target)\".")
+        case 0: 
+            throw AutomationError("No \(type.rawValue) named \"\(target)\". Names must match exactly; see 'timeliner \(type.rawValue) list'.")
         default:
             let ids = matches.map { entries[$0].0.uuidString }.joined(separator: ", ")
             throw AutomationError("\(matches.count) \(type.rawValue)s are named \"\(target)\". Use an id: \(ids).")

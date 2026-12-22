@@ -74,7 +74,7 @@ enum AppConnection {
         }
         guard let app = runningApps.first?.bundleURL ?? enclosingApp
                 ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) else {
-            throw AutomationError("Timeliner isn't installed.")
+            throw AutomationError("Can't find the Timeliner app. Move it to the Applications folder and open it once.")
         }
 
         let configuration = NSWorkspace.OpenConfiguration()

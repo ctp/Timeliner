@@ -1,16 +1,16 @@
 #!/bin/zsh
 # End-to-end checks for the `timeliner` tool and the AppleScript Standard Suite.
 #
-#   scripts/test-cli.sh path/to/Timeliner.app [closed|live|applescript]...
+#   scripts/test-cli.sh path/to/Timeliner.app [closed|help|live|applescript]...
 #
 # Works on temporary documents. Quit Timeliner first: `live` and `applescript`
 # start the given app and quit it again. `applescript` needs Automation permission.
 emulate -L zsh
 app=${1:A}; shift
 suites=($@)
-(( $#suites )) || suites=(closed live applescript)
+(( $#suites )) || suites=(closed help live applescript)
 for suite in $suites; do
-    [[ $suite == (closed|live|applescript) ]] || { print -u2 "Unknown suite: $suite"; exit 2 }
+    [[ $suite == (closed|help|live|applescript) ]] || { print -u2 "Unknown suite: $suite"; exit 2 }
 done
 tool=$app/Contents/Helpers/timeliner
 dir=$(mktemp -d); dir=${dir:A}
@@ -57,6 +57,7 @@ edits() {
         {"op":"set","type":"event","target":"Apollo 11","end":null},
         {"op":"delete","type":"era","target":"Space Race"},
         {"op":"delete","type":"lane","target":"Moonshots"}]' --doc $doc
+    ok "batch output names each item" 'Added lane "Labelled"' apply '[{"op":"add","type":"lane","name":"Labelled"}]' --doc $doc
     ok "batch-added lane is linked" 'lane: Gemini' $tool event get G4 --doc $doc
     ok "lane delete keeps events" 'Apollo 11  1969-07-16' $tool event list --doc $doc
     ok "era deleted" 'Eras (0)' $tool doc show --doc $doc
@@ -98,13 +99,44 @@ closed() {
     local before=$(sum $doc); $tool doc show --doc $doc >/dev/null
     [[ $before == $(sum $doc) ]] && pass "reading doesn't modify" || fail "reading doesn't modify"
     no "no overwrite on create" 'already exists' $tool doc new $doc
-    no "missing file" "doesn't exist" $tool lane list --doc $dir/none.timeliner
+    no "missing file" "doc new" $tool lane list --doc $dir/none.timeliner
+    no "missing file, bare name" "doc new" $tool lane list --doc none.timeliner
     no "nothing open" 'No document is open' $tool lane list
     no "save needs an open document" "isn't open" $tool doc save --doc $doc
     chmod a-w $doc/StoreContent; no "read-only file" 'read-only' $tool lane add --name x --doc $doc; chmod u+w $doc/StoreContent
     mkdir $dir/cwd; (cd $dir/cwd && $tool lane list --doc $doc >/dev/null)
     [[ -z $(ls -A $dir/cwd) ]] && pass "leaves no files behind" || fail "leaves no files behind" "$(ls -A $dir/cwd)"
     running && fail "app stayed closed" || pass "app stayed closed"
+}
+
+# Prints the examples from a command's help, exactly as shown.
+examples() {
+    $tool help ${=1} | awk '/^(EXAMPLES?|QUICK START)$/ {on=1; next} on && /^[^ ]/ {exit} on'
+}
+# Runs a command's examples, stopping at the first error.
+run_examples() {
+    local text=$(examples $1)
+    [[ -n $text ]] || { print "no examples"; return 1 }
+    (cd $2 && zsh -ec "timeliner() { '$tool' \"\$@\" }
+$text")
+}
+
+help() {
+    print help
+    local command work=$dir/help
+    mkdir -p $work/start
+    # The last quick start line opens the app, which the live suite covers.
+    (cd $work/start && zsh -ec "timeliner() { [[ \"\$1 \$2\" == 'doc open' ]] || '$tool' \"\$@\" }
+$(examples "")") >/dev/null 2>&1 && pass "quick start" || fail "quick start"
+    ok "quick start result" 'Apollo 11' $tool event list --doc $work/start/Space.timeliner
+    for command in {lane,event,era}\ {list,get,add,set,delete} "doc show" "doc list" apply; do
+        rm -rf $work/one; cp -R $work/start $work/one
+        ok "$command" '' run_examples $command $work/one
+    done
+    mkdir $work/new; ok "doc new" Space.timeliner run_examples "doc new" $work/new
+    local long=$(for command in "" apply {doc,lane,event,era} {lane,event,era}\ {list,get,add,set,delete} doc\ {list,new,open,save,show,set}; do
+        $tool help ${=command} | awk 'length > 80 && !/^USAGE/'; done)
+    [[ -z $long ]] && pass "fits 80 columns" || fail "fits 80 columns" $long
 }
 
 live() {
@@ -131,6 +163,13 @@ live() {
     ok "copy has the edit" 'AfterCopy' $tool event list --doc $copy
     ok "original has earlier edits" 'G4' $tool event list --doc $doc
     [[ $($tool event list --doc $doc) != *AfterCopy* ]] && pass "original lacks later edit" || fail "original lacks later edit"
+    local work=$dir/livehelp; mkdir $work; $tool doc new $work/Space.timeliner >/dev/null
+    open -g -n -F $app
+    ok "help: doc open" Space run_examples "doc open" $work
+    ok "help: doc set" Space run_examples "doc set" $work
+    ok "help: doc list" Space.timeliner run_examples "doc list" $work
+    ok "help: doc save" "Space Copy" run_examples "doc save" $work
+    pkill -x Timeliner; wait_quit || fail "quit"
     ls ~/Library/Application\ Support/Timeliner/*.sock(N) | grep -q . && print "  note  socket left after kill; removed at next launch"
 }
 

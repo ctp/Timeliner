@@ -54,23 +54,22 @@ Use **File > Export > Export as PDF…** (**Shift+Cmd+P**) or **Export as PNG…
 
 ### Command line
 
-The `timeliner` tool is the primary way to edit timeline data. You can use it yourself, but it's designed for an AI coding agent such as Claude Code: you describe what you want ("add a lane called Work with three events in June") and the agent runs the commands.
+The `timeliner` tool is the primary way to edit timeline data. It comes inside the app and works whether or not a document is open.
 
-The tool is inside the app at `Timeliner.app/Contents/Helpers/timeliner`. Choose **Timeliner > Install Command Line Tool…** to make it available as `timeliner` in Terminal.
+**With an AI agent**, such as Claude Code: choose **Help > Using Timeliner from the Command Line**, click **Copy Instructions for Agent**, and paste them to your agent along with what you'd like ("make a timeline of the Apollo missions"). Or tell it yourself:
+
+> Use Timeliner's command-line tool to create and edit my timelines. Before you start, read its instructions by running: /Applications/Timeliner.app/Contents/Helpers/timeliner --help
+
+**In Terminal:** choose **Timeliner > Install Command Line Tool…** so you can type `timeliner` instead of the full path. Then:
 
 ```bash
 timeliner doc new Work.timeliner
 timeliner lane add --doc Work.timeliner --name Work --color "#3498DB"
 timeliner event add --doc Work.timeliner --title "Project Kickoff" --start 2024-06-01 --lane Work
-timeliner era add --doc Work.timeliner --name "Sprint 1" --start 2024-06-01 --end 2024-06-14
-timeliner doc show --doc Work.timeliner --json
+timeliner doc open Work.timeliner
 ```
 
-- **Open documents** update live in their windows, as one undo step per command. Use `timeliner doc save` to save them. `--doc` can be a path or the document's name, and is optional when only one is open.
-- **Closed documents** are edited and saved directly, without starting the app.
-- **Many edits at once:** `timeliner apply` takes a JSON array and applies all of it or none. See `timeliner help apply`.
-
-Run `timeliner --help`, or `timeliner help event add` for one command.
+`timeliner --help` explains the rest: how documents are chosen, when changes are saved, and how to make many edits at once. `timeliner help event add`, for example, covers a single command.
 
 ### AppleScript
 

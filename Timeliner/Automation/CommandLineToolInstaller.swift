@@ -11,7 +11,27 @@ enum CommandLineToolInstaller {
     static let link = URL(filePath: "/usr/local/bin/timeliner")
     static var tool: URL { Bundle.main.bundleURL.appending(path: "Contents/Helpers/timeliner") }
 
+    /// Whether `timeliner` in Terminal runs the tool in this copy of the app.
+    static var isInstalled: Bool {
+        (try? FileManager.default.destinationOfSymbolicLink(atPath: link.path(percentEncoded: false)))
+            == tool.path(percentEncoded: false)
+    }
+
+    static func quoted(_ path: String) -> String {
+        path.wholeMatch(of: /[A-Za-z0-9_.\/-]+/) != nil ? path : "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+
+    /// macOS runs a downloaded app from a temporary folder until it's moved.
+    static func isTemporaryLocation(_ path: String) -> Bool {
+        path.contains("/AppTranslocation/")
+    }
+
     static func install() {
+        if isTemporaryLocation(tool.path(percentEncoded: false)) {
+            show("Move Timeliner to the Applications folder first.",
+                 "macOS is running it from a temporary location, which the command line tool can't be linked to.")
+            return
+        }
         let toolPath = tool.path(percentEncoded: false)
         let linkPath = link.path(percentEncoded: false)
         let files = FileManager.default
@@ -30,8 +50,7 @@ enum CommandLineToolInstaller {
             try files.createSymbolicLink(at: link, withDestinationURL: tool)
             show("The command line tool is installed.", "Run “timeliner --help” in Terminal to get started.")
         } catch {
-            let quoted = "'" + toolPath.replacingOccurrences(of: "'", with: "'\\''") + "'"
-            let command = "sudo mkdir -p /usr/local/bin && sudo ln -sfn \(quoted) \(linkPath)"
+            let command = "sudo mkdir -p /usr/local/bin && sudo ln -sfn \(quoted(toolPath)) \(linkPath)"
             let alert = NSAlert()
             alert.messageText = "Installing the command line tool needs administrator permission."
             alert.informativeText = "Run this command in Terminal:\n\n\(command)"

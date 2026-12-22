@@ -21,6 +21,12 @@ enum Output {
         }
     }
 
+    /// In a batch, each line says what happened to which item.
+    static func batchEdited(_ action: Operation.Action, _ item: Item) {
+        let verb = switch action { case .add: "Added"; case .set: "Changed"; case .delete: "Deleted" }
+        print("\(item.id)  \(verb) \(item.type.rawValue) \"\(item.name ?? item.title ?? "")\"")
+    }
+
     static func line(_ item: Item) {
         var parts = [item.id.uuidString, item.name ?? item.title ?? ""]
         if let start = item.start { parts.append(item.end.map { "\(start) – \($0)" } ?? start) }

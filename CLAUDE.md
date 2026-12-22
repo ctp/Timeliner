@@ -72,6 +72,7 @@ Rules to keep:
 - Edits are validated on a `DocumentSnapshot` first, so a failed batch changes nothing. Never use `ModelContext.rollback()` on a live document: it would discard the user's unsaved edits.
 - There is one supported document format and no migration plan.
 - SwiftData edits don't set `NSDocument.isDocumentEdited`; use `hasUnsavedTimelineChanges`.
+- `timeliner --help` is the user guide: it must be enough for a person or agent with no other context. When behavior changes, update the help. The `help` test suite runs every example exactly as printed, so keep example lines within 80 columns.
 
 ### Coordinate System
 
@@ -96,13 +97,14 @@ TimelinerCLI/                       # The `timeliner` tool (module TimelinerCLI)
 ├── AppConnection.swift             # Talks to running copies of the app
 ├── ClosedDocument.swift            # Direct SwiftData access to closed files
 └── Output.swift
-scripts/test-cli.sh                 # End-to-end tests (closed, live, applescript)
+scripts/test-cli.sh                 # End-to-end tests (closed, help, live, applescript)
 Timeliner/
 ├── Automation/
 │   ├── AutomationServer.swift      # Per-process socket server
 │   ├── CommandHandler.swift        # Runs requests on open documents
 │   ├── DocumentRegistry.swift      # Maps NSDocuments to ModelContexts
-│   └── CommandLineToolInstaller.swift
+│   ├── CommandLineToolInstaller.swift
+│   └── CommandLineHelp.swift       # Help menu item and copyable agent instructions
 ├── Views/
 │   ├── TimelineLayoutEngine.swift  # Shared layout types, collision layout, label placement, connection lines
 │   ├── TimelineConstants.swift     # Centralized layout constants (row heights, event sizing, etc.)
@@ -139,7 +141,7 @@ xcodebuild test -scheme Timeliner -destination 'platform=macOS' -only-testing:Ti
 xcodebuild test -scheme Timeliner -destination 'platform=macOS' -only-testing:TimelinerTests/FlexibleDateTests
 
 # Command-line tool and AppleScript, end to end (quit Timeliner first)
-scripts/test-cli.sh path/to/Timeliner.app [closed|live|applescript]
+scripts/test-cli.sh path/to/Timeliner.app [closed|help|live|applescript]
 ```
 
 The scheme's `SQLITE_ENABLE_FILE_ASSERTIONS` applies to Run but not Test: SwiftUI deletes its blank startup document while it's open, which that setting turns into a crash.

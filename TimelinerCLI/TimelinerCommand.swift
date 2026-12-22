@@ -12,11 +12,53 @@ struct TimelinerCommand: ParsableCommand {
         commandName: "timeliner",
         abstract: "Create, read and edit Timeliner documents.",
         discussion: """
-            Documents open in Timeliner are edited live. Closed documents are edited \
-            directly, without opening the app. Open documents aren't written to disk \
-            until they are saved; closed documents are saved immediately.
+            A timeline is a .timeliner document. It contains events, which are single \
+            points in time or spans with an end date; lanes, the horizontal tracks that \
+            group events; and eras, named date ranges shown behind all lanes.
 
-            Dates can be 2026, 2026-02, 2026-02-13 or 2026-02-13T14:30 (local time).
+            QUICK START
+
+              timeliner doc new Space.timeliner
+              timeliner lane add --doc Space.timeliner --name Apollo --color "#3498DB"
+              timeliner event add --doc Space.timeliner --title "Apollo 11" \\
+                --start 1969-07-16 --end 1969-07-24 --lane Apollo
+              timeliner era add --doc Space.timeliner --name "Space Race" \\
+                --start 1957 --end 1975
+              timeliner doc show --doc Space.timeliner
+              timeliner doc open Space.timeliner
+
+            For more than a few edits, use 'timeliner apply', which makes them all at once \
+            from JSON. See 'timeliner help apply'.
+
+            CHOOSING A DOCUMENT
+
+            --doc takes a file path, which always works, or the name or id of a document \
+            open in the app. It can be left out when exactly one document is open.
+
+            WHEN CHANGES ARE SAVED
+
+            Closed document: edited and saved immediately. The app isn't started.
+            Open document: its window updates right away, and each command is one undo \
+            step. It is saved by 'timeliner doc save', or when its window is closed.
+
+            DATES
+
+            Write as much of a date as is known: 2026, 2026-02, 2026-02-13 or \
+            2026-02-13T14:30 (local time).
+
+            NAMES AND IDS
+
+            Commands that get, change or delete an item take its exact name or its id. If \
+            several items share the name, the command fails and lists their ids. Adding an \
+            item prints its new id.
+
+            SCRIPTS AND AI AGENTS
+
+            Add --json for JSON output. Errors go to standard error with a nonzero exit \
+            status. An edit that fails changes nothing.
+
+            The examples assume 'timeliner' is on your PATH. If it isn't, use the full path \
+            to the tool, which is Contents/Helpers/timeliner inside Timeliner.app.
             """,
         subcommands: [DocCommand.self, LaneCommand.self, EventCommand.self, EraCommand.self, ApplyCommand.self]
     )
@@ -49,13 +91,16 @@ struct DocumentOptions: ParsableArguments {
         if output.json { try Output.json(items) } else { items.forEach(Output.line) }
     }
 
-    func get(_ target: String, from items: KeyPath<DocumentContents, [Item]>) throws {
+    func get(_ type: ItemType, _ target: String, from items: KeyPath<DocumentContents, [Item]>) throws {
+        let kind = type.rawValue
         let all = try DocumentClient(doc).contents()[keyPath: items]
         let matches = UUID(uuidString: target).map { id in all.filter { $0.id == id } }.flatMap { $0.isEmpty ? nil : $0 }
             ?? all.filter { ($0.name ?? $0.title) == target }
-        guard let item = matches.first else { throw AutomationError("Nothing named \"\(target)\".") }
+        guard let item = matches.first else { 
+            throw AutomationError("No \(kind) named \"\(target)\". Names must match exactly; see 'timeliner \(kind) list'.")
+         }
         guard matches.count == 1 else {
-            throw AutomationError("\(matches.count) items are named \"\(target)\". Use an id: "
+            throw AutomationError("\(matches.count) \(kind)s are named \"\(target)\". Use an id: "
                 + matches.map(\.id.uuidString).joined(separator: ", ") + ".")
         }
         if output.json { try Output.json(item) } else { Output.details(item) }
@@ -69,16 +114,42 @@ struct ApplyCommand: ParsableCommand {
         commandName: "apply",
         abstract: "Apply many edits at once from JSON.",
         discussion: """
-            The input is an array of edits. Either all of them are applied or none are. \
-            Later edits can refer to lanes added by earlier ones. Example:
+            The input is an array of edits. Either all of them are made or none are, and \
+            later edits can use lanes added by earlier ones.
 
-            [{"op": "add", "type": "lane", "name": "Apollo", "color": "#3498DB"},
-             {"op": "add", "type": "event", "title": "Apollo 11", "start": "1969-07-16", "end": "1969-07-24", "lane": "Apollo"},
-             {"op": "set", "type": "event", "target": "Launch", "end": null},
-             {"op": "delete", "type": "era", "target": "Space Race"}]
+            EXAMPLE
 
-            Fields: lane = name, color, order. event = title, start, end, lane, description. \
-            era = name, start, end, order. Null clears end, lane or description.
+              echo '[
+                {"op": "add", "type": "lane", "name": "Gemini", "color": "#E74C3C"},
+                {"op": "add", "type": "event", "title": "Gemini 4", "lane": "Gemini",
+                 "start": "1965-06-03", "end": "1965-06-07"},
+                {"op": "set", "type": "event", "target": "Apollo 11", "end": null},
+                {"op": "set", "type": "lane", "target": "Apollo", "name": "Moon"},
+                {"op": "delete", "type": "era", "target": "Space Race"}
+              ]' | timeliner apply - --doc Space.timeliner
+
+            For longer input, or text with apostrophes, put the JSON in a file and give \
+            its name in place of the dash.
+
+            EDITS
+
+            op: add, set or delete
+            type: lane, event or era
+            target: the item's exact name or id, for set and delete
+
+            FIELDS
+
+            lane: name, color, order
+            event: title, start, end, lane, description
+            era: name, start, end, order
+
+            Adding needs a lane's name; an event's title and start; or an era's name, start \
+            and end. null or "" clears an event's end, lane or description.
+
+            OUTPUT
+
+            One line for each edit, in order, with the item's id and name. With --json, an \
+            array of the items in the same order.
             """
     )
 
@@ -102,7 +173,7 @@ struct ApplyCommand: ParsableCommand {
         if options.output.json {
             try Output.json(items)
         } else {
-            for (operation, item) in zip(operations, items) { Output.edited(operation.op, item) }
+            for (operation, item) in zip(operations, items) { Output.batchEdited(operation.op, item) }
         }
     }
 
