@@ -59,6 +59,10 @@ The `timeliner` tool is the primary way to edit timeline data. It comes inside t
 **With an AI agent**, such as Claude Code: choose **Help > Using Timeliner from the Command Line**, click **Copy Instructions for Agent**, and paste them to your agent along with what you'd like ("make a timeline of the Apollo missions"). Or tell it yourself:
 
 > Use Timeliner's command-line tool to create and edit my timelines. Before you start, read its instructions by running: /Applications/Timeliner.app/Contents/Helpers/timeliner --help
+>
+> If you run commands in a sandbox, ask me to approve running this tool outside it. It needs macOS services that sandboxes often block.
+
+Some agents, including ChatGPT's Codex, run commands in a sandbox that blocks the macOS services `timeliner` uses to edit documents safely. The tool then stops with an error and changes nothing. Approve the agent's request to run it outside the sandbox; if the agent can allow specific commands, you can allow just `timeliner`.
 
 **In Terminal:** choose **Timeliner > Install Command Line Tool…** so you can type `timeliner` instead of the full path. Then:
 

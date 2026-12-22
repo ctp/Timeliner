@@ -17,16 +17,17 @@ struct ClosedDocument {
     /// Reads from a temporary copy: opening a store can modify it, and reading must not.
     func contents() throws -> DocumentContents {
         try checkExists()
-        return try withTemporaryDirectory { directory in
+        return try Sandbox.explaining(path) { try withTemporaryDirectory { directory in
             let copy = directory.appending(path: "copy.timeliner")
             try coordinate(writing: false) { try FileManager.default.copyItem(at: $0, to: copy) }
             return try Self.withStore(in: copy) { try DocumentStore(context: $0).contents() }
-        }
+        } }
     }
 
     func apply(_ operations: [Operation]) throws -> [Item] {
         try checkExists()
-        guard FileManager.default.isWritableFile(atPath: url.appending(path: Self.storeName).path(percentEncoded: false)) else {
+        guard access(url.appending(path: Self.storeName).path(percentEncoded: false), W_OK) == 0 else {
+            if errno == EPERM { throw Sandbox.notPermitted(path) }
             throw AutomationError("\(path) is read-only.")
         }
         return try coordinate(writing: true) { url in
@@ -46,15 +47,16 @@ struct ClosedDocument {
     }
 
     func create() throws {
+        try Sandbox.check()
         guard url.pathExtension == "timeliner" else { throw AutomationError("The file name must end in .timeliner.") }
         guard !FileManager.default.fileExists(atPath: path) else { throw AutomationError("\(path) already exists.") }
-        try withTemporaryDirectory { directory in
+        try Sandbox.explaining(path) { try withTemporaryDirectory { directory in
             let package = directory.appending(path: "new.timeliner")
             try FileManager.default.createDirectory(at: package, withIntermediateDirectories: false)
             try Self.withStore(in: package) { try $0.save() }
             try Self.checkpoint(package)
             try coordinate(writing: true) { try FileManager.default.moveItem(at: package, to: $0) }
-        }
+        } }
     }
 
     // MARK: - Helpers

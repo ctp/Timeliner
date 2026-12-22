@@ -9,8 +9,10 @@ import Foundation
 enum AppConnection {
     static let bundleIdentifier = "com.playswithfire.Timeliner"
 
-    static var runningApps: [NSRunningApplication] {
-        NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).filter { !$0.isTerminated }
+    static func runningApps() throws -> [NSRunningApplication] {
+        // A sandbox can hide running apps, which would look like none are running.
+        try Sandbox.check()
+        return NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).filter { !$0.isTerminated }
     }
 
     /// Sends a request to each running copy and returns the first answer that isn't
@@ -19,7 +21,7 @@ enum AppConnection {
     /// Throws if any running copy doesn't answer: it might have the document open,
     /// so treating it as closed could put two writers on one file.
     static func send(_ request: AutomationRequest) throws -> AutomationResponse? {
-        for app in runningApps {
+        for app in try runningApps() {
             guard let response = try send(request, to: app) else { continue }
             switch response.failure {
             case nil: return response
@@ -31,7 +33,7 @@ enum AppConnection {
     }
 
     static func openDocuments() throws -> [OpenDocument] {
-        try runningApps.flatMap { try send(AutomationRequest(.list), to: $0)?.documents ?? [] }
+        try runningApps().flatMap { try send(AutomationRequest(.list), to: $0)?.documents ?? [] }
     }
 
     /// Returns nil if the app quit in the meantime.
@@ -51,6 +53,7 @@ enum AppConnection {
             do { connection = try AutomationSocket.connect(to: path, timeout: 30); break } catch { failure = error.localizedDescription }
         }
         guard let connection else {
+            if failure.hasSuffix(String(cString: strerror(EPERM))) { throw Sandbox.notPermitted("the running Timeliner app") }
             throw AutomationError("Timeliner is running but isn't accepting commands, so nothing was done. "
                 + "It may be an older version; quit it and try again. (\(failure))")
         }
@@ -72,7 +75,7 @@ enum AppConnection {
         guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else {
             throw AutomationError("\(url.path(percentEncoded: false)) doesn't exist.")
         }
-        guard let app = runningApps.first?.bundleURL ?? enclosingApp
+        guard let app = try runningApps().first?.bundleURL ?? enclosingApp
                 ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) else {
             throw AutomationError("Can't find the Timeliner app. Move it to the Applications folder and open it once.")
         }

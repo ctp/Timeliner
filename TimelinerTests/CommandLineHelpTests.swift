@@ -14,7 +14,9 @@ struct CommandLineHelpTests {
         #expect(CommandLineHelp.command(installed: true, toolPath: path) == "timeliner")
         #expect(CommandLineHelp.command(installed: false, toolPath: path) == "'\(path)'")
         #expect(CommandLineHelp.command(installed: false, toolPath: "/A/timeliner") == "/A/timeliner")
-        #expect(CommandLineHelp.agentInstructions(command: "timeliner").hasSuffix("timeliner --help"))
+        let instructions = CommandLineHelp.agentInstructions(command: "timeliner")
+        #expect(instructions.contains("by running: timeliner --help\n"))
+        #expect(instructions.contains("outside it"))
     }
 
     @Test func offersInstallOnlyWhenNeeded() {

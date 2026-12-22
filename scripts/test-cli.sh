@@ -1,16 +1,16 @@
 #!/bin/zsh
 # End-to-end checks for the `timeliner` tool and the AppleScript Standard Suite.
 #
-#   scripts/test-cli.sh path/to/Timeliner.app [closed|help|live|applescript]...
+#   scripts/test-cli.sh path/to/Timeliner.app [closed|help|sandbox|live|applescript]...
 #
 # Works on temporary documents. Quit Timeliner first: `live` and `applescript`
 # start the given app and quit it again. `applescript` needs Automation permission.
 emulate -L zsh
 app=${1:A}; shift
 suites=($@)
-(( $#suites )) || suites=(closed help live applescript)
+(( $#suites )) || suites=(closed help sandbox live applescript)
 for suite in $suites; do
-    [[ $suite == (closed|help|live|applescript) ]] || { print -u2 "Unknown suite: $suite"; exit 2 }
+    [[ $suite == (closed|help|sandbox|live|applescript) ]] || { print -u2 "Unknown suite: $suite"; exit 2 }
 done
 tool=$app/Contents/Helpers/timeliner
 dir=$(mktemp -d); dir=${dir:A}
@@ -139,6 +139,36 @@ $(examples "")") >/dev/null 2>&1 && pass "quick start" || fail "quick start"
     [[ -z $long ]] && pass "fits 80 columns" || fail "fits 80 columns" $long
 }
 
+# Runs the tool in a sandbox: boxed RULES ARGUMENTS...
+boxed() { sandbox-exec -p "(version 1)(allow default)$1" $tool ${@:2} }
+
+sandbox() {
+    print sandbox
+    local work=$dir/sandbox before name rules command
+    local doc=$work/Doc.timeliner batch=$work/batch.json
+    mkdir $work; $tool doc new $doc >/dev/null
+    print '[{"op":"add","type":"lane","name":"Boxed"}]' > $batch
+    before=$(sum $doc)
+    ok "harmless sandbox" '' boxed '' lane list --doc $doc
+    # The second hides running copies of the app but leaves file coordination working.
+    for name rules in \
+        "no file coordination" '(deny mach-lookup (global-name "com.apple.FileCoordination"))' \
+        "no app lookup" '(deny mach-lookup (global-name "com.apple.coreservices.launchservicesd"))' \
+        "no services" '(deny mach-lookup)'; do
+        for command in "doc new $work/New.timeliner" "doc list" "doc open $doc" "doc save --doc $doc" \
+            "doc show --doc $doc" "lane add --name Boxed --doc $doc" "apply $batch --doc $doc"; do
+            no "$name: ${command%% [-/]*}" 'outside the sandbox' boxed $rules ${=command}
+        done
+        ok "$name: help still works" 'QUICK START' boxed $rules --help
+    done
+    rules='(deny file-write*)'
+    no "no writing: doc new" "didn't permit" boxed $rules doc new $work/New.timeliner
+    no "no writing: doc show" "didn't permit" boxed $rules doc show --doc $doc
+    no "no writing: lane add" "didn't permit" boxed $rules lane add --name Boxed --doc $doc
+    [[ $before == $(sum $doc) && ! -s $doc/StoreContent-wal ]] && pass "document unchanged" || fail "document unchanged"
+    rm -r $doc $batch; [[ -z $(ls -A $work) ]] && pass "nothing left behind" || fail "nothing left behind" "$(ls -A $work)"
+}
+
 live() {
     print live
     local doc=$dir/Live.timeliner copy=$dir/Copy.timeliner other=$dir/Other.timeliner before
@@ -150,6 +180,11 @@ live() {
     ok "only open document is the default" 'G4' $tool event list
     ok "by name" 'G4' $tool event list --doc Live
     ok "unsaved changes reported" '"modified" : true' $tool doc list --json
+    before=$(sum $doc)
+    no "hidden app: no second writer" 'outside the sandbox' \
+        boxed '(deny mach-lookup (global-name "com.apple.coreservices.launchservicesd"))' lane add --name Boxed --doc $doc
+    no "socket blocked" "didn't permit access to the running" boxed '(deny network*)' lane add --name Boxed --doc $doc
+    [[ $before == $(sum $doc) ]] && pass "sandboxed edits changed nothing" || fail "sandboxed edits changed nothing"
     ok "save" '' $tool doc save
     ok "saved" '"modified" : false' $tool doc list --json
     ok "today line" '"todayLine" : false' $tool doc set --today-line off --json

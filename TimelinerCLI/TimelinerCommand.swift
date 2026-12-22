@@ -57,6 +57,10 @@ struct TimelinerCommand: ParsableCommand {
             Add --json for JSON output. Errors go to standard error with a nonzero exit \
             status. An edit that fails changes nothing.
 
+            In a sandbox, such as the one ChatGPT's Codex uses, only the help may work: \
+            other commands need macOS services that sandboxes often block. Ask the user to \
+            approve running timeliner outside the sandbox.
+
             The examples assume 'timeliner' is on your PATH. If it isn't, use the full path \
             to the tool, which is Contents/Helpers/timeliner inside Timeliner.app.
             """,
