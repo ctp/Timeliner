@@ -176,7 +176,15 @@ struct ContentView: View {
             }
         }
         .onAppear {
-            registerWithScriptingBridge()
+            registerForAutomation()
+        }
+        .onChange(of: undoManager) {
+            registerForAutomation()
+        }
+        .onChange(of: showTodayLine) { _, visible in
+            if let id = registryID {
+                DocumentRegistry.shared.setShowTodayLine(visible, for: id, notify: false)
+            }
         }
         .onDisappear {
             if let id = registryID {
@@ -190,19 +198,13 @@ struct ContentView: View {
         }
     }
 
-    /// Register this document's ModelContext with the scripting DocumentRegistry
-    /// so AppleScript can discover and operate on it.
-    private func registerWithScriptingBridge() {
-        // Determine the document's file URL by finding the NSDocument whose
-        // undoManager matches ours (SwiftUI DocumentGroup shares the undoManager).
-        let fileURL: URL? = NSDocumentController.shared.documents.first { doc in
-            doc.undoManager === undoManager
-        }?.fileURL
-
-        registryID = DocumentRegistry.shared.register(
-            context: modelContext,
-            fileURL: fileURL
-        )
+    /// Registers this document so the command-line tool can edit it while it's open.
+    private func registerForAutomation() {
+        // SwiftUI shares the NSDocument's undo manager with its views.
+        let document = undoManager.flatMap { manager in
+            NSDocumentController.shared.documents.first { $0.undoManager === manager }
+        }
+        registryID = DocumentRegistry.shared.register(context: modelContext, document: document)
     }
 
     private func addSampleData() {
