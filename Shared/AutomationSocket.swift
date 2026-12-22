@@ -6,8 +6,11 @@
 import Darwin
 import Foundation
 
-/// Unix-socket plumbing. Each connection carries one JSON request, ended by the
-/// client closing its write side, and one JSON response.
+/// Unix-socket plumbing. Each connection carries one JSON request and one JSON
+/// response, each ended by a newline. JSONEncoder never puts one inside a message.
+///
+/// Don't rely on the other side closing to end a message: macOS occasionally fails
+/// to wake a waiting read for that, so it would time out with the whole message in hand.
 nonisolated enum AutomationSocket {
     static let maxMessageSize = 64 * 1024 * 1024
 
@@ -55,7 +58,7 @@ nonisolated enum AutomationSocket {
         return getpeereid(fd, &uid, &gid) == 0 && uid == geteuid()
     }
 
-    static func readAll(_ fd: Int32) throws -> Data {
+    static func readMessage(_ fd: Int32) throws -> Data {
         var data = Data()
         var buffer = [UInt8](repeating: 0, count: 65536)
         while true {
@@ -66,12 +69,13 @@ nonisolated enum AutomationSocket {
                 throw AutomationError(errno == EAGAIN ? "timed out" : String(cString: strerror(errno)))
             }
             data.append(contentsOf: buffer[0..<count])
+            if data.last == UInt8(ascii: "\n") { return data }
             guard data.count <= maxMessageSize else { throw AutomationError("message too large") }
         }
     }
 
-    static func writeAll(_ fd: Int32, _ data: Data) throws {
-        try data.withUnsafeBytes { bytes in
+    static func writeMessage(_ fd: Int32, _ data: Data) throws {
+        try (data + [UInt8(ascii: "\n")]).withUnsafeBytes { bytes in
             var offset = 0
             while offset < bytes.count {
                 let count = write(fd, bytes.baseAddress! + offset, bytes.count - offset)

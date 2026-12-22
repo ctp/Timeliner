@@ -60,9 +60,9 @@ enum AppConnection {
         defer { close(connection) }
 
         do {
-            try AutomationSocket.writeAll(connection, JSONEncoder().encode(request))
+            try AutomationSocket.writeMessage(connection, JSONEncoder().encode(request))
             shutdown(connection, SHUT_WR)
-            return try JSONDecoder().decode(AutomationResponse.self, from: AutomationSocket.readAll(connection))
+            return try JSONDecoder().decode(AutomationResponse.self, from: AutomationSocket.readMessage(connection))
         } catch {
             let changes = [.apply, .save, .setTodayLine].contains(request.command)
             throw AutomationError("Timeliner didn't answer (\(error.localizedDescription)). "

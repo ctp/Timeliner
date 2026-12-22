@@ -46,7 +46,11 @@ nonisolated final class AutomationServer: Sendable {
         }
         let request: AutomationRequest
         do {
-            request = try JSONDecoder().decode(AutomationRequest.self, from: AutomationSocket.readAll(connection))
+            request = try JSONDecoder().decode(AutomationRequest.self, from: AutomationSocket.readMessage(connection))
+        } catch let error as AutomationError {
+            reply(AutomationResponse(failure: .failed, message: "Timeliner couldn't read the request (\(error.message)). "
+                + "Nothing was done; try again."), to: connection)
+            return
         } catch {
             reply(AutomationResponse(failure: .failed, message: "Timeliner couldn't read the request. "
                 + "The app and the command-line tool may be different versions."), to: connection)
@@ -61,7 +65,7 @@ nonisolated final class AutomationServer: Sendable {
     private func reply(_ response: AutomationResponse, to connection: Int32) {
         defer { close(connection) }
         do {
-            try AutomationSocket.writeAll(connection, JSONEncoder().encode(response))
+            try AutomationSocket.writeMessage(connection, JSONEncoder().encode(response))
         } catch {
             log.error("Reply failed: \(error.localizedDescription)")
         }
