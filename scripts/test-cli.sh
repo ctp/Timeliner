@@ -32,6 +32,8 @@ no() {
 apply() { print -r -- $1 | $tool apply - ${@:2} }
 sum() { md5 -q $1/StoreContent }
 script() { perl -e 'alarm 10; exec @ARGV' osascript -e "with timeout of 8 seconds" -e "tell application \"$app\"" -e "$1" -e "end tell" -e "end timeout" }
+# Seconds of processor time the app has used.
+processor_time() { ps -o cputime= -p $(pgrep -x Timeliner) | awk -F: '{print $1 * 60 + $2}' }
 running() { pgrep -x Timeliner >/dev/null }
 wait_quit() { for i in {1..50}; do running || return 0; sleep .1; done; return 1 }
 
@@ -232,6 +234,13 @@ applescript() {
     $tool lane add --name Unsaved --doc $a >/dev/null
     ok "close window" '' script 'close window 1'; sleep .5
     ok "count none" 0 script 'count documents'
+    # Closing an empty document while another is open once left the app using a full core.
+    $tool doc new $dir/E1.timeliner >/dev/null; $tool doc new $dir/E2.timeliner >/dev/null
+    $tool doc open $dir/E1.timeliner --background >/dev/null; $tool doc open $dir/E2.timeliner --background >/dev/null
+    script 'close document 1' >/dev/null; script 'close document 1' >/dev/null; sleep 1
+    local start=$(processor_time); sleep 2
+    local used=$(( $(processor_time) - start ))
+    (( used < 0.5 )) && pass "idle after closing empty documents" || fail "idle after closing empty documents" "used $used s of processor time in 2 s"
     ok "quit" '' script quit
     wait_quit && pass "app quit" || { fail "app quit"; pkill -x Timeliner; wait_quit }
     ok "script save reached disk" Edited $tool lane list --doc $a

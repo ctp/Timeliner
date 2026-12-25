@@ -122,17 +122,13 @@ struct TimelineCanvasView: View {
             .onChange(of: geometry.size.width) { _, newWidth in
                 canvasWidth = newWidth
             }
-            .task {
-                // Wait for SwiftData to finish loading events before auto-fitting
-                while allEvents.isEmpty {
-                    try? await Task.sleep(for: .milliseconds(50))
-                }
-                if !hasAutoFitted {
-                    // Allow a final settle for any remaining batch loads
-                    try? await Task.sleep(for: .milliseconds(100))
-                    fitToContent = true
-                    hasAutoFitted = true
-                }
+            // Runs again when the first events appear, so nothing has to poll for them.
+            .task(id: allEvents.isEmpty) {
+                guard !allEvents.isEmpty, !hasAutoFitted else { return }
+                // Allow a final settle for any remaining batch loads
+                guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+                fitToContent = true
+                hasAutoFitted = true
             }
             .onChange(of: geometry.size.width) { _, newWidth in
                 viewport.viewportWidth = newWidth
