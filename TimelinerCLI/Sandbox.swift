@@ -7,7 +7,8 @@ import Foundation
 
 enum Sandbox {
     private static let advice = "Run this command again outside the sandbox. "
-        + "AI agents: ask the user to approve that first."
+        + "AI agents: ask the user to approve that first. If this app has no way to do that, "
+        + "give the user the command to run in Terminal."
 
     /// The services needed to coordinate file access and to see running apps.
     private static let services = ["com.apple.FileCoordination", "com.apple.coreservices.launchservicesd"]

@@ -56,9 +56,12 @@ The `timeliner` tool is the way to edit timeline data. It comes inside the app a
 
 > Use Timeliner's command-line tool to create and edit my timelines. Before you start, read its instructions by running: /Applications/Timeliner.app/Contents/Helpers/timeliner --help
 >
-> If you run commands in a sandbox, ask me to approve running this tool outside it. It needs macOS services that sandboxes often block.
+> If you run commands in a sandbox, ask me to approve running this tool outside it. It needs macOS services that sandboxes often block. If you can't do that, give me the commands to run in Terminal.
 
-Some agents, including ChatGPT's Codex, run commands in a sandbox that blocks the macOS services `timeliner` uses to edit documents safely. The tool then stops with an error and changes nothing. Approve the agent's request to run it outside the sandbox; if the agent can allow specific commands, you can allow just `timeliner`.
+Some agents run commands in a sandbox that blocks the macOS services `timeliner` uses to edit documents safely. The tool then stops with an error and changes nothing. What you can do depends on the agent:
+
+- **If it can ask to run commands outside the sandbox**, as Codex can, approve the request. If it can allow specific commands, you can allow just `timeliner`.
+- **If it can't**, it can't edit timelines itself. The ChatGPT app has been reported to work this way. Use a different agent, or ask it for the commands and run them in Terminal.
 
 **In Terminal:** choose **Timeliner > Install Command Line Tool…** so you can type `timeliner` instead of the full path. Then:
 

@@ -62,9 +62,10 @@ struct TimelinerCommand: ParsableCommand {
             If a command ends with exit status 137 and no message, macOS stopped it. Check \
             the document, then run the command again if the change is missing.
 
-            In a sandbox, such as the one ChatGPT's Codex uses, only the help may work: \
-            other commands need macOS services that sandboxes often block. Ask the user to \
-            approve running timeliner outside the sandbox.
+            In a sandbox, only the help may work: other commands need macOS services that \
+            sandboxes often block. Ask the user to approve running timeliner outside the \
+            sandbox. Some apps, including the ChatGPT app, may have no way to do that; give \
+            the user the commands to run in Terminal instead.
 
             The examples assume 'timeliner' is on your PATH. If it isn't, use the full path \
             to the tool, which is Contents/Helpers/timeliner inside Timeliner.app.

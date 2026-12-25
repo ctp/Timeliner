@@ -18,7 +18,8 @@ enum CommandLineHelp {
         "Use Timeliner's command-line tool to create and edit my timelines (.timeliner documents). "
             + "Before you start, read its instructions by running: \(command) --help\n\n"
             + "If you run commands in a sandbox, ask me to approve running this tool outside it. "
-            + "It needs macOS services that sandboxes often block."
+            + "It needs macOS services that sandboxes often block. If you can't do that, "
+            + "give me the commands to run in Terminal."
     }
 
     static func makeAlert(installed: Bool, toolPath: String) -> NSAlert {
@@ -27,7 +28,7 @@ enum CommandLineHelp {
         alert.messageText = "Using Timeliner from the Command Line"
         alert.informativeText = """
             Timeliner includes a tool for creating and editing timelines from Terminal, \
-            or with an AI agent such as Claude Code or ChatGPT. To see how it works, run:
+            or with an AI agent such as Claude Code or Codex. To see how it works, run:
 
             \(command) --help
 
