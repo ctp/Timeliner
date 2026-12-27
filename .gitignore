@@ -68,5 +68,5 @@ fastlane/test_output
 .worktrees/
 
 # SwiftData/SQLite transient files inside .timeliner document packages
-*.timeliner/StoreContent-shm
-*.timeliner/StoreContent-wal
+**/*.timeliner/StoreContent-shm
+**/*.timeliner/StoreContent-wal
