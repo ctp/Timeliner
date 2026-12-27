@@ -193,7 +193,7 @@ enum TimelineExporter {
         // Compute total height: axis + divider + era track (if any) + lane rows
         let axisHeight: CGFloat = 30 + 1  // TimeAxisView + Divider
 
-        let eraNumRows = (layoutEras(eras).map(\.row).max() ?? -1) + 1
+        let eraNumRows = (layoutEras(eras, viewport: exportViewport).map(\.row).max() ?? -1) + 1
         let eraHeight: CGFloat = eras.isEmpty ? 0 : eraTrackHeight(numRows: eraNumRows) + 1  // +1 for divider
 
         let laneEvents = events.filter { $0.lane != nil }

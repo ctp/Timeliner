@@ -220,8 +220,9 @@ struct EraCommand: ParsableCommand {
         static let configuration = CommandConfiguration(
             abstract: "Add an era.",
             discussion: """
-                Eras with order 0, the default, are placed first, sorted by date. Eras with a
-                higher order come after them, in ascending order.
+                Eras with order 0, the default, are listed first, sorted by date. Eras with a
+                higher order come after them, in ascending order. In the timeline, eras that
+                would collide are stacked automatically, shorter ones above longer ones.
 
                 EXAMPLE
 
@@ -244,8 +245,9 @@ struct EraCommand: ParsableCommand {
         static let configuration = CommandConfiguration(
             abstract: "Change an era.",
             discussion: """
-                Eras with order 0, the default, are placed first, sorted by date. Eras with a
-                higher order come after them, in ascending order.
+                Eras with order 0, the default, are listed first, sorted by date. Eras with a
+                higher order come after them, in ascending order. In the timeline, eras that
+                would collide are stacked automatically, shorter ones above longer ones.
 
                 EXAMPLE
 

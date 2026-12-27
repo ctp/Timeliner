@@ -337,35 +337,69 @@ func computeConnectionLines(layout: [(event: TimelineEvent, subRow: Int)], viewp
 
 // MARK: - Era Layout
 
-/// Assigns each era to a row using a greedy first-fit algorithm sorted by start date,
-/// so overlapping eras stack into separate rows without visual collision.
-///
-/// sortOrder == 0 means unindexed (sorted by start date, then end date);
-/// sortOrder > 0 means explicitly indexed (sorted by sortOrder, placed after unindexed eras).
-func layoutEras(_ eras: [Era]) -> [(era: Era, row: Int)] {
-    let unindexed = eras.filter { $0.sortOrder == 0 }.sorted { a, b in
-        if a.startDate.asDate != b.startDate.asDate {
-            return a.startDate.asDate < b.startDate.asDate
-        }
-        return a.endDate.asDate < b.endDate.asDate
-    }
-    let indexed = eras.filter { $0.sortOrder > 0 }.sorted { $0.sortOrder < $1.sortOrder }
-    let sorted = unindexed + indexed
-    var result: [(era: Era, row: Int)] = []
-    var rowEndDates: [Date] = []
+/// Where one era is drawn in the era track. Row 0 is at the top.
+struct EraPlacement {
+    let era: Era
+    let startX: CGFloat
+    let endX: CGFloat
+    let labelWidth: CGFloat
+    var row = 0
 
-    for era in sorted {
-        let startDate = era.startDate.asDate
-        let endDate = era.endDate.asDate
-        if let rowIndex = rowEndDates.indices.first(where: { startDate >= rowEndDates[$0] }) {
-            rowEndDates[rowIndex] = endDate
-            result.append((era: era, row: rowIndex))
+    var width: CGFloat { endX - startX }
+    /// Otherwise the label is drawn to the right of the era.
+    var labelFitsInside: Bool { labelWidth + TimelineConstants.eraLabelGap <= width }
+    /// Right edge of everything drawn, including a label outside the era.
+    var occupiedEndX: CGFloat {
+        labelFitsInside ? endX : endX + labelWidth + TimelineConstants.eraLabelGap * 2
+    }
+}
+
+/// Stacks eras so that neither their lines nor their labels collide.
+///
+/// Rows fill from the bottom, longest era first, so shorter eras end up above longer ones.
+/// An era is always above any longer era it overlaps in time. Between eras of the same
+/// length, the lower `sortOrder`, then the earlier start, goes on top.
+func layoutEras(_ eras: [Era], viewport: TimelineViewport) -> [EraPlacement] {
+    // Measure the real text, not a per-character estimate.
+    let font = NSFont.preferredFont(forTextStyle: .caption2)
+    let longestFirst = eras
+        .map { (era: $0, start: $0.startDate.asDate, end: $0.endDate.asDate) }
+        .filter { $0.end > $0.start }
+        .sorted { a, b in
+            let (lengthA, lengthB) = (a.end.timeIntervalSince(a.start), b.end.timeIntervalSince(b.start))
+            return (lengthA, a.era.sortOrder, a.start) > (lengthB, b.era.sortOrder, b.start)
+        }
+
+    var levels: [[(placement: EraPlacement, start: Date, end: Date)]] = [] // Bottom first
+    for item in longestFirst {
+        let placement = EraPlacement(
+            era: item.era,
+            startX: viewport.xPosition(for: item.start),
+            endX: viewport.xPosition(for: item.end),
+            labelWidth: ceil((item.era.name as NSString).size(withAttributes: [.font: font]).width)
+        )
+        let lowest = levels.lastIndex { level in
+            level.contains { item.start < $0.end && item.end > $0.start }
+        }.map { $0 + 1 } ?? 0
+        let free = levels.indices.dropFirst(lowest).first { index in
+            !levels[index].contains {
+                placement.startX < $0.placement.occupiedEndX && placement.occupiedEndX > $0.placement.startX
+            }
+        }
+        if let free {
+            levels[free].append((placement, item.start, item.end))
         } else {
-            result.append((era: era, row: rowEndDates.count))
-            rowEndDates.append(endDate)
+            levels.append([(placement, item.start, item.end)])
         }
     }
-    return result
+
+    return levels.reversed().enumerated().flatMap { row, level in
+        level.map { entry in
+            var placement = entry.placement
+            placement.row = row
+            return placement
+        }
+    }
 }
 
 /// Total height of the era track area for the given number of stacked collision rows.

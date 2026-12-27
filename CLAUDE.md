@@ -27,7 +27,7 @@ Timeliner is a macOS Catalyst timeline visualization app built with SwiftUI and 
 - `FlexibleDate` timezone convention: day-precision and coarser store raw calendar values (no timezone); time-precision (hour/minute) stores UTC internally. Use `fromLocalTime(...)` to create time-precision dates and `localDisplayComponents` to read them back in local time.
 - Relationships: Lane → Events (one-to-many)
 - Events without a lane appear in an "Unassigned" section
-- Eras are independent overlays — no relationship to lanes or events; rendered as subtle background bands spanning all lanes
+- Eras are independent overlays — no relationship to lanes or events; drawn as labeled brackets in a strip above the lanes
 
 ### Document Structure
 
@@ -51,7 +51,7 @@ ContentView
 │   └── Detail
 │       └── TimelineCanvasView
 │           ├── TimeAxisView      # Time ruler with adaptive ticks
-│           ├── EraBandView[]     # Background bands behind lanes (ZStack)
+│           ├── EraTrackView      # Era brackets and labels between the axis and lanes
 │           ├── LaneRowView[]     # One per lane, dynamic height via overlap layout
 │           │   └── EventView[]   # Point (dot) or span (bar), with system tooltips
 │           ├── .inspector()       # InspectorView (trailing panel, ⌘I) — read-only event, lane or era details
@@ -117,7 +117,7 @@ Timeliner/
 │   ├── TimeAxisView.swift
 │   ├── EventView.swift
 │   ├── LaneRowView.swift
-│   ├── EraBandView.swift           # Background band for era/period date ranges
+│   ├── EraTrackView.swift          # Strip of labeled era brackets, stacked by `layoutEras`
 │   ├── EventInspectorView.swift    # Inspector panel: read-only details
 │   ├── UnassignedLaneRowView.swift  # Dedicated row view for events without a lane
 │   ├── ScrollWheelOverlay.swift    # NSEvent local monitor for precise scroll/pan handling
@@ -188,7 +188,7 @@ Implemented:
 - ✅ PDF and PNG export: File > Export > Export as PDF (⇧⌘P) or Export as PNG (⇧⌘G); export geometry matches current viewport zoom level; PNG uses @2x rasterization for crisp output; always includes point event labels; light/dark appearance matches current app theme; `TimelineExporter` with self-contained `TimelineExportView` and export-only lane row views (no gesture handlers)
 - ✅ `timeliner` command-line tool (the only editing interface): `doc`, `lane`, `event`, `era` and `apply`; see `timeliner --help`. Embedded at `Contents/Helpers/timeliner` (in `Contents/MacOS` it would collide with `Timeliner` on case-insensitive disks)
 - ✅ AppleScript Standard Suite (`open`, `close`, `save`, `make new document`, `count`, `exists`, `quit`), backed by Cocoa's NSDocument scripting. Timeline contents are deliberately not scriptable
-- ✅ Eras / Periods: cross-lane date ranges rendered as subtle background bands spanning all lanes; `EraBandView` renders with horizontal fade-in/fade-out at edges and centered name label with background pill; fixed `Color.primary.opacity(0.06)` color (works in light/dark mode)
+- ✅ Eras / Periods: cross-lane date ranges drawn by `EraTrackView` as labeled brackets between the time axis and lanes; `layoutEras` stacks eras whose lines or labels would collide, shorter above longer, so rows change with zoom
 - ✅ Today line: vertical accent-colored line marking the current date, toggled via View > Show Today Line; visible when the current date is within the viewport
 - ✅ Centralized layout constants in `TimelineConstants.swift` (baseRowHeight, eventHeight, spanCornerRadius, connectionLineWidth, etc.)
 

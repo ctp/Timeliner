@@ -48,4 +48,6 @@ enum TimelineConstants {
     static let eraLineThickness: CGFloat = 1.5
     /// Total height of start/end vertical cap lines.
     static let eraCapHeight: CGFloat = 10
+    /// Space between an era's end and a label drawn outside it, and after that label.
+    static let eraLabelGap: CGFloat = 8
 }
